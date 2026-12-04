@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="tool">
+<meta name="design-style" content="aurora">
+<title>Session 2 Bank &amp; Platform Feed Walkthrough — Universal Hands, LLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+
+  /* Universal Hands Dark-Teal Palette (Aurora tonal hierarchy) */
+  --bg-deep: #061c20;
+  --background: #0b262b;
+  --surface-container-low: #0b292f;
+  --surface-container: #103940;
+  --surface-container-high: #154750;
+  --surface-card: #0e333a;
+  --field-bg: #051518;
+  --field-alt: #071b1f;
+
+  /* Text */
+  --on-surface: #f0f7f8;
+  --on-surface-variant: #a7c5ca;
+  --text-muted: #94b8be;
+
+  /* Borders */
+  --outline-variant: #1e4e57;
+  --outline: #265f69;
+
+  /* Accents & Brand Action Colors */
+  --primary: #2dd4bf;
+  --primary-bright: #5eead4;
+  --on-primary: #051518;
+  --primary-container: color-mix(in srgb, var(--primary) 14%, transparent);
+  --on-primary-container: #5eead4;
+
+  --tertiary: #2ca01c;
+  --on-tertiary: #051518;
+  --tertiary-container: color-mix(in srgb, var(--tertiary) 18%, transparent);
+
+  --secondary: #94b8be;
+  --positive: #2dd4bf;
+  --warning: #fbbf24;
+  --warning-bg: color-mix(in srgb, var(--warning) 14%, transparent);
+  --warning-border: color-mix(in srgb, var(--warning) 42%, transparent);
+  --error: #f87171;
+  --error-bg: color-mix(in srgb, var(--error) 14%, transparent);
+  --error-border: color-mix(in srgb, var(--error) 42%, transparent);
+
+  --focus: #5eead4;
+
+  /* Fonts */
+  --font-headline: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-body: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-label: 'JetBrains Mono', monospace;
+
+  /* Type Scale (Focused Tool) */
+  --display-size: clamp(1.65rem, 1.3rem + 1.2vw, 2.2rem);
+  --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
+  --subhead-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.15rem);
+  --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+  --label-size: 0.75rem;
+
+  /* Shape & Effects */
+  --rounded: 0.5rem;
+  --rounded-lg: 0.75rem;
+  --rounded-xl: 1rem;
+  --rounded-full: 9999px;
+  --hairline: 1px solid var(--outline-variant);
+  --hairline-strong: 1px solid var(--outline);
+  --panel-gradient: linear-gradient(180deg, var(--surface-container) 0%, var(--surface-container-low) 100%);
+  --hero-gradient: linear-gradient(135deg, var(--bg-deep) 0%, var(--surface-container) 62%, var(--surface-container-high) 100%);
+  --heading-tracking: -0.025em;
+  --label-tracking: 0.06em;
+
+  /* Spacing Scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-deep);
+  background-image: radial-gradient(circle at 12% 0%, var(--surface-container) 0%, var(--bg-deep) 52%);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page-grid {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  max-width: 1260px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.page-grid * { min-width: 0; }
+
+/* Header */
+.session-header {
+  background: var(--hero-gradient);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded-xl);
+  padding: var(--space-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.header-title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-headline);
+  font-size: var(--display-size);
+  font-weight: 700;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.12;
+  color: var(--on-surface);
+}
+
+.header-sub {
+  margin: 0;
+  color: var(--on-surface-variant);
+  max-width: 65ch;
+  font-size: var(--body-size);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  border: var(--hairline-strong);
+  background-color: var(--surface-card);
+  color: var(--on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  white-space: nowrap;
+}
+.btn:hover { background-color: var(--surface-container-high); border-color: var(--primary); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+.btn-primary:hover { background-color: var(--primary-bright); border-color: var(--primary-bright); }
+
+.btn-qb {
+  background-color: var(--tertiary);
+  border-color: var(--tertiary);
+  color: var(--on-tertiary);
+  font-weight: 700;
+}
+.btn-qb:hover {
+  background-color: color-mix(in srgb, var(--tertiary) 86%, var(--on-surface));
+  border-color: var(--tertiary);
+}
+
+.btn-ghost {
+  background-color: var(--field-alt);
+  border-color: var(--outline-variant);
+  color: var(--on-surface-variant);
+}
+.btn-ghost:hover {
+  background-color: var(--surface-container);
+  color: var(--on-surface);
+  border-color: var(--outline);
+}
+
+.btn-danger {
+  background-color: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
+}
+.btn-danger:hover {
+  background-color: color-mix(in srgb, var(--error) 24%, transparent);
+  border-color: var(--error);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 0.8125rem;
+}
+
+.btn-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Panels & Cards */
+.panel {
+  background: var(--panel-gradient);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--hairline);
+}
+
+.panel-title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 700;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.2;
+  color: var(--on-surface);
+}
+
+.panel-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  max-width: 65ch;
+}
+
+.mono-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Form Inputs — Always visible labels above inputs */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  align-items: end;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.field-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.input-control, .select-control, .textarea-control {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--rounded);
+  border: var(--hairline-strong);
+  background-color: var(--field-bg);
+  color: var(--on-surface);
+  font-size: 0.9375rem;
+  transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+.select-control {
+  padding-right: 2.25rem;
+}
+.textarea-control {
+  min-height: 110px;
+  resize: vertical;
+  font-family: var(--font-label);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.input-control:focus, .select-control:focus, .textarea-control:focus {
+  border-color: var(--primary-bright);
+  box-shadow: 0 0 0 3px var(--primary-container);
+  outline: none;
+}
+
+/* Bridge Toolbar & Presets */
+.bridge-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--hairline);
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 38px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--rounded-full);
+  border: var(--hairline-strong);
+  background-color: var(--field-alt);
+  color: var(--on-surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.chip-btn:hover {
+  background-color: var(--surface-container-high);
+  border-color: var(--primary);
+  color: var(--primary-bright);
+}
+.chip-btn.is-active {
+  background-color: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--primary-bright);
+}
+
+.paste-drawer {
+  background-color: var(--field-alt);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+  display: none;
+}
+.paste-drawer.is-open { display: block; }
+
+.status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  border: var(--hairline);
+  background-color: var(--field-alt);
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  margin-top: var(--space-md);
+}
+.status-banner.is-success {
+  border-color: var(--primary);
+  background-color: var(--primary-container);
+  color: var(--primary-bright);
+}
+.status-banner.is-warning {
+  border-color: var(--warning-border);
+  background-color: var(--warning-bg);
+  color: var(--warning);
+}
+.status-banner.is-error {
+  border-color: var(--error-border);
+  background-color: var(--error-bg);
+  color: var(--error);
+}
+
+/* KPI Readiness Strip (Lead with current state) */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.kpi-tile {
+  background: var(--panel-gradient);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.kpi-value {
+  font-family: var(--font-headline);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.1;
+  color: var(--on-surface);
+}
+.kpi-value.accent { color: var(--primary-bright); }
+.kpi-value.warn { color: var(--warning); }
+.kpi-value.qb { color: var(--tertiary); }
+
+.kpi-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--text-muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--rounded-full);
+  background-color: var(--field-bg);
+  border: var(--hairline);
+  overflow: hidden;
+  margin-top: var(--space-xs);
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-bright) 100%);
+  border-radius: var(--rounded-full);
+  transition: width var(--dur-short) var(--ease-out);
+}
+
+/* Two-Column Workspace: Left Search & Institution Selector, Right Active Walkthrough */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 38%) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+/* Search & Autocomplete Dropdown */
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  align-items: end;
+}
+
+.search-wrap {
+  position: relative;
+}
+
+.suggestions-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background-color: var(--surface-container-high);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  max-height: 280px;
+  overflow-y: auto;
+  display: none;
+}
+.suggestions-list.is-open { display: block; }
+
+.suggestion-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--hairline);
+  padding: var(--space-sm) var(--space-md);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+}
+.suggestion-item:last-child { border-bottom: 0; }
+.suggestion-item:hover, .suggestion-item:focus-visible {
+  background-color: var(--surface-card);
+}
+
+.suggestion-name {
+  font-weight: 600;
+  color: var(--on-surface);
+  font-size: 0.9rem;
+}
+
+/* Path Badges */
+.path-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--rounded);
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.badge-direct {
+  background-color: var(--primary-container);
+  color: var(--primary-bright);
+  border: 1px solid color-mix(in srgb, var(--primary) 38%, transparent);
+}
+.badge-clearing {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+.badge-unsupported {
+  background-color: var(--error-bg);
+  color: var(--error);
+  border: 1px solid var(--error-border);
+}
+.badge-qb {
+  background-color: var(--tertiary-container);
+  color: var(--primary-bright);
+  border: 1px solid color-mix(in srgb, var(--tertiary) 45%, transparent);
+}
+
+/* Quick Select Groups */
+.quick-group {
+  margin-top: var(--space-md);
+}
+.quick-group-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 var(--space-xs);
+}
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* Added Institutions List */
+.inst-queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.inst-tab {
+  width: 100%;
+  text-align: left;
+  background-color: var(--field-alt);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  padding: var(--space-sm) var(--space-md);
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  align-items: center;
+  min-height: 54px;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.inst-tab:hover { background-color: var(--surface-card); border-color: var(--primary); }
+.inst-tab.is-selected {
+  background-color: var(--surface-container-high);
+  border-color: var(--primary-bright);
+  box-shadow: inset 3px 0 0 var(--primary-bright);
+}
+
+.inst-tab-name {
+  font-weight: 700;
+  color: var(--on-surface);
+  font-size: 0.9375rem;
+  display: block;
+}
+.inst-tab-meta {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+/* Walkthrough Detail Stage */
+.detail-container {
+  container-type: inline-size;
+}
+
+.classification-callout {
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  border: var(--hairline-strong);
+  background-color: var(--field-alt);
+  margin-bottom: var(--space-md);
+}
+.classification-callout.path-direct { border-left: 4px solid var(--primary); }
+.classification-callout.path-clearing { border-left: 4px solid var(--warning); background-color: var(--warning-bg); }
+.classification-callout.path-unsupported { border-left: 4px solid var(--error); background-color: var(--error-bg); }
+
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.mapping-card {
+  background-color: var(--field-alt);
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  padding: var(--space-md);
+}
+
+.mapping-val {
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary-bright);
+  margin-top: var(--space-xs);
+  display: block;
+}
+
+/* Workaround 3-Path Grid for Unsupported Institutions */
+.workaround-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.workaround-card {
+  background-color: var(--surface-card);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  padding: var(--space-md);
+}
+.workaround-step {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--warning);
+  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  margin-bottom: var(--space-xs);
+  display: block;
+}
+.workaround-card h4 {
+  margin: 0 0 var(--space-xs);
+  font-size: 0.95rem;
+  color: var(--on-surface);
+}
+.workaround-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+}
+
+/* Checklist */
+.checklist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 var(--space-sm);
+}
+
+.checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.chk-item {
+  background-color: var(--field-alt);
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  padding: var(--space-sm) var(--space-md);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.chk-item:hover {
+  background-color: var(--surface-card);
+  border-color: var(--outline);
+}
+.chk-item.is-done {
+  background-color: var(--primary-container);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.chk-box {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.chk-title {
+  font-weight: 700;
+  color: var(--on-surface);
+  display: block;
+  font-size: 0.9375rem;
+}
+.chk-item.is-done .chk-title {
+  color: var(--primary-bright);
+}
+.chk-detail {
+  font-size: 0.85rem;
+  color: var(--on-surface-variant);
+  display: block;
+  margin-top: 2px;
+}
+
+/* Bank Rules Reference Matrix (1A-4B) */
+.rules-table-wrap {
+  overflow-x: auto;
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  background-color: var(--field-bg);
+  margin-top: var(--space-md);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+th {
+  background-color: var(--bg-deep);
+  color: var(--primary-bright);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.65rem 0.875rem;
+  border-bottom: var(--hairline-strong);
+}
+td {
+  padding: 0.65rem 0.875rem;
+  border-bottom: var(--hairline);
+  color: var(--on-surface-variant);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+.code-tag {
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary-bright);
+  background-color: var(--primary-container);
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Copyable Session 2 Add-On Output */
+.deliverable-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.preview-card-box {
+  background-color: var(--surface-container-low);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-xl) var(--space-md);
+  background-color: var(--field-alt);
+  border: 1px dashed var(--outline);
+  border-radius: var(--rounded-lg);
+  color: var(--text-muted);
+}
+.empty-state h3 {
+  margin: 0 0 var(--space-xs);
+  color: var(--on-surface);
+  font-size: var(--subhead-size);
+}
+
+.footer-note {
+  text-align: center;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--text-muted);
+  padding: var(--space-sm) 0 var(--space-md);
+}
+
+@container (max-width: 680px) {
+  .mapping-grid, .workaround-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 1024px) {
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .deliverable-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .page-grid { padding: var(--space-sm); gap: var(--space-md); }
+  .session-header { grid-template-columns: minmax(0, 1fr); padding: var(--space-md); }
+  .header-actions { justify-content: flex-start; }
+  .form-grid, .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .search-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page-grid">
+
+  <!-- Header -->
+  <header class="session-header">
+    <div>
+      <h1 class="header-title">Session 2 Bank &amp; Platform Feed Walkthrough</h1>
+      <p class="header-sub">Live post-COA import execution console for Universal Hands, LLC. Classify client banks, clearing processors, and unsupported fintechs, verify Rule 1A–4B logic before Auto-post, and generate SOW &amp; Service Menu add-ons.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-primary" onclick="exportSessionPacket()">
+        <i data-lucide="download" class="btn-icon" aria-hidden="true"></i>
+        Export .JSON Packet
+      </button>
+      <button type="button" class="btn btn-qb" onclick="exportWalkthroughReport()">
+        <i data-lucide="file-text" class="btn-icon" aria-hidden="true"></i>
+        Download Session Notes
+      </button>
+      <button type="button" class="btn btn-danger" id="resetSessionBtn" onclick="resetSession(this)">
+        <i data-lucide="rotate-ccw" class="btn-icon" aria-hidden="true"></i>
+        Reset Session
+      </button>
+    </div>
+  </header>
+
+  <!-- Section 1: Universal Hands Ecosystem Bridge & Client Context -->
+  <section class="panel" aria-labelledby="bridgeHeading">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" id="bridgeHeading">Universal Hands Ecosystem Bridge (<span class="mono-label">uh_active_client</span>)</h2>
+        <p class="panel-desc">Automatically reads Paid Discovery packets from URL parameters (<span class="mono-label">?uh_client=</span> / <span class="mono-label">?data=</span>), saved session state, an uploaded <span class="mono-label">.JSON</span> file, or pasted JSON.</p>
+      </div>
+      <div class="bridge-controls">
+        <label class="btn btn-ghost btn-sm" for="jsonUploadInput">
+          <i data-lucide="upload" class="btn-icon" aria-hidden="true"></i>
+          Upload .JSON Packet
+          <input type="file" id="jsonUploadInput" accept=".json,application/json" style="display:none" onchange="handleJsonFileUpload(this)">
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="togglePasteDrawer()">
+          <i data-lucide="clipboard-paste" class="btn-icon" aria-hidden="true"></i>
+          Paste .JSON
+        </button>
+      </div>
+    </div>
+
+    <div class="paste-drawer" id="pasteDrawer">
+      <div class="field-group">
+        <label class="field-label" for="pasteJsonArea">Paste uh_active_client JSON Packet</label>
+        <textarea class="textarea-control" id="pasteJsonArea" placeholder="{&quot;name&quot;:&quot;Jane Doe&quot;,&quot;company&quot;:&quot;Northstar Goods LLC&quot;,&quot;software&quot;:&quot;Xero&quot;,&quot;recommendedTier&quot;:&quot;QBO Plus&quot;,&quot;rails&quot;:[&quot;stripe&quot;,&quot;shopify&quot;]}"></textarea>
+      </div>
+      <div style="display:flex;gap:var(--space-sm);margin-top:var(--space-sm);flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="applyPastedJson()">Apply Pasted Packet</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="togglePasteDrawer()">Close</button>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field-group">
+        <label class="field-label" for="clientName">Client Name</label>
+        <input class="input-control" type="text" id="clientName" placeholder="e.g., Elena Vance" oninput="onClientMetaChange()">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="clientCompany">Company / Legal Entity</label>
+        <input class="input-control" type="text" id="clientCompany" placeholder="e.g., Vance Goods LLC" oninput="onClientMetaChange()">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="sourceLedger">Current / Source Ledger</label>
+        <select class="select-control" id="sourceLedger" onchange="onClientMetaChange()">
+          <option value="QuickBooks Online (Migration / Cleanup)">QuickBooks Online (Tier Upgrade / Rebuild)</option>
+          <option value="QuickBooks Desktop (Pro / Premier / Enterprise)">QuickBooks Desktop (Pro / Premier / Enterprise)</option>
+          <option value="QB Money">QuickBooks Money ($0 Starter)</option>
+          <option value="QB Solopreneur">QuickBooks Solopreneur (Schedule C)</option>
+          <option value="Quicken Classic Business & Personal (Desktop)">Quicken Classic Business &amp; Personal (Desktop)</option>
+          <option value="Quicken Cloud / Simplifi">Quicken Cloud / Simplifi</option>
+          <option value="Xero">Xero</option>
+          <option value="Wave">Wave Accounting</option>
+          <option value="FreshBooks">FreshBooks</option>
+          <option value="Zoho Books">Zoho Books</option>
+          <option value="Sage (50 / Accounting / Intacct)">Sage (50 / Accounting / Intacct)</option>
+          <option value="NetSuite">Oracle NetSuite</option>
+          <option value="Digits AI">Digits AI</option>
+          <option value="Puzzle.io">Puzzle.io</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="targetQboTier">Target QBO Tier</label>
+        <select class="select-control" id="targetQboTier" onchange="onClientMetaChange()">
+          <option value="QBO Simple Start">QBO Simple Start</option>
+          <option value="QBO Essentials">QBO Essentials</option>
+          <option value="QBO Plus" selected>QBO Plus</option>
+          <option value="QBO Advanced">QBO Advanced</option>
+          <option value="Intuit Enterprise Suite">Intuit Enterprise Suite</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="preset-strip">
+      <span class="mono-label">Load Sample Discovery Packet:</span>
+      <button type="button" class="chip-btn" onclick="loadSamplePacket('ecom')">DTC E-Commerce (Xero &rarr; QBO Plus)</button>
+      <button type="button" class="chip-btn" onclick="loadSamplePacket('solo')">Solopreneur Bottleneck (Wave &rarr; QBO Essentials)</button>
+      <button type="button" class="chip-btn" onclick="loadSamplePacket('contractor')">Multi-Rail Contractor (Quicken Classic &rarr; QBO Plus)</button>
+    </div>
+
+    <div id="bridgeStatus" class="status-banner" role="status" aria-live="polite">
+      <i data-lucide="radio" class="btn-icon" aria-hidden="true"></i>
+      <span>Ready for Paid Discovery packet or live Session 2 institution entry.</span>
+    </div>
+
+    <div id="bottleneckAlert" class="status-banner is-warning" style="display:none" role="alert">
+      <i data-lucide="alert-triangle" class="btn-icon" aria-hidden="true"></i>
+      <div id="bottleneckText"></div>
+    </div>
+  </section>
+
+  <!-- Section 2: Current Session Readiness Summary (Lead with State) -->
+  <section class="kpi-grid" aria-label="Session 2 Feed Readiness Metrics">
+    <div class="kpi-tile">
+      <span class="mono-label">Institutions Queued</span>
+      <span class="kpi-value" id="kpiTotal">0</span>
+      <span class="kpi-sub">Active client feed scope</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="mono-label">Direct OAuth Sync</span>
+      <span class="kpi-value accent" id="kpiDirect">0</span>
+      <span class="kpi-sub">1010 / 1055 / 2020 / 2025</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="mono-label">Clearing Substitutes</span>
+      <span class="kpi-value warn" id="kpiClearing">0</span>
+      <span class="kpi-sub">1040–1048 + 6150 + Rule 1A</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="mono-label">Workaround / Manual</span>
+      <span class="kpi-value" id="kpiUnsupported">0</span>
+      <span class="kpi-sub">3-Path fallback protocol</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="mono-label">Walkthrough Verified</span>
+      <span class="kpi-value qb" id="kpiProgress">0%</span>
+      <span class="kpi-sub" id="kpiProgressSub">0 / 0 steps checked</span>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="kpiProgressBar"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Main Split Workspace -->
+  <div class="workspace-grid">
+
+    <!-- Left Column: Search, Quick-Select & Institution Queue -->
+    <section class="panel" aria-labelledby="addInstHeading">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="addInstHeading">1. Add Bank, Gateway, or Platform</h2>
+          <p class="panel-desc">Search known institutions, select a quick chip, or add any custom / unrecognized name.</p>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <div class="field-group search-wrap">
+          <label class="field-label" for="instSearchInput">Bank or Financial Institution Name</label>
+          <input
+            class="input-control"
+            type="text"
+            id="instSearchInput"
+            placeholder="Type Chase, Stripe, Found, Local CU..."
+            autocomplete="off"
+            oninput="handleSearchInput(this.value)"
+            onkeydown="handleSearchKeydown(event)"
+          >
+          <div class="suggestions-list" id="suggestionsList" role="listbox" aria-label="Matching financial institutions"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addInstitutionFromInput()">
+          <i data-lucide="plus" class="btn-icon" aria-hidden="true"></i>
+          Add Feed
+        </button>
+      </div>
+
+      <div class="quick-group">
+        <p class="quick-group-title">Direct OAuth Banks &amp; Native Fintechs</p>
+        <div class="quick-chips">
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Bank of America')">Bank of America</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Chase')">Chase</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Wells Fargo')">Wells Fargo</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Capital One')">Capital One</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Mercury')">Mercury</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Relay')">Relay</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Ramp')">Ramp</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Brex')">Brex</button>
+        </div>
+      </div>
+
+      <div class="quick-group">
+        <p class="quick-group-title">Gateways, POS &amp; Marketplaces (Clearing Required)</p>
+        <div class="quick-chips">
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Stripe')">Stripe</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Square')">Square</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('PayPal / Venmo')">PayPal / Venmo</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Clover / Toast')">Clover / Toast</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('QuickBooks Payments')">QB Payments</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Shopify')">Shopify</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Amazon FBA')">Amazon FBA</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Authorize.net')">Authorize.net</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Bill.com / Melio')">Bill.com / Melio</button>
+        </div>
+      </div>
+
+      <div class="quick-group">
+        <p class="quick-group-title">Unsupported / Custom Workaround Triggers</p>
+        <div class="quick-chips">
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Found Business Banking')">Found Business Banking</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Local Credit Union')">Local Credit Union</button>
+          <button type="button" class="chip-btn" onclick="addKnownInstitution('Unrecognized / Not Listed')">Unrecognized / Not Listed</button>
+        </div>
+      </div>
+
+      <div style="margin-top:var(--space-lg);padding-top:var(--space-md);border-top:var(--hairline)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-sm)">
+          <span class="mono-label">Client Institutions Queue</span>
+          <span class="mono-label" id="queueCountLabel">0 added</span>
+        </div>
+        <div class="inst-queue" id="instQueue"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Dynamic Classification, Substitutes & Step-by-Step Walkthrough -->
+    <section class="panel detail-container" aria-labelledby="walkthroughHeading">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="walkthroughHeading">2. Connection Classification &amp; Live Walkthrough</h2>
+          <p class="panel-desc">Review target Chart of Accounts mapping, substitute workarounds, and execute the Session 2 checklist before enabling Auto-post.</p>
+        </div>
+        <div id="activeInstHeaderActions" style="display:none;gap:var(--space-sm);flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" onclick="markActiveAllDone()">Verify All Steps</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeActiveInstitution()">Remove Feed</button>
+        </div>
+      </div>
+
+      <div id="walkthroughBody"></div>
+    </section>
+
+  </div>
+
+  <!-- Section 4: Universal Rules 1A-4B Reference Matrix -->
+  <section class="panel" aria-labelledby="rulesMatrixHeading">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" id="rulesMatrixHeading">Initial Bank Rules Guardrails (Rules 1A–4B Before Auto-Post)</h2>
+        <p class="panel-desc">Verify these four core rule patterns with <span class="mono-label">Show full bank description</span> enabled during Session 2. Keep Auto-add turned OFF until 14–30 days of clean matches confirm zero duplicates.</p>
+      </div>
+    </div>
+    <div class="rules-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:110px">Rule ID</th>
+            <th style="width:220px">Rule Name</th>
+            <th>Match Condition (Bank Text)</th>
+            <th style="width:240px">Target QBO Action &amp; GL</th>
+            <th style="width:180px">Auto-Post Gate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="code-tag">RULE 1A</span></td>
+            <td><strong>Gateway &amp; Card Transfers</strong></td>
+            <td>Deposit/transfer strings from Stripe, Square, Shopify, PayPal, Amazon, or Credit Card payoff memos</td>
+            <td><strong>Record as Transfer</strong> between <span class="code-tag">1040–1048</span> / <span class="code-tag">2020–2025</span> &amp; <span class="code-tag">1010 / 1015</span></td>
+            <td>Review-only first; never categorize payout deposits as Sales Income</td>
+          </tr>
+          <tr>
+            <td><span class="code-tag">RULE 2A</span></td>
+            <td><strong>Recurring Fees &amp; SaaS</strong></td>
+            <td>Exact processor fee withdrawals or fixed SaaS/utility descriptors using <span class="mono-label">Bank text &rarr; Contains</span></td>
+            <td><strong>Expense</strong> mapped to <span class="code-tag">6150 Merchant Fees</span> or operating expense GL</td>
+            <td>Hold Auto-add until 2 consecutive billing cycles match payee</td>
+          </tr>
+          <tr>
+            <td><span class="code-tag">RULE 3A</span></td>
+            <td><strong>Owner Draw &amp; DBA Isolation</strong></td>
+            <td>Zelle/ACH owner draws, personal transfers, or cross-division DBA checking sweeps</td>
+            <td><strong>Transfer / Expense</strong> to <span class="code-tag">3020 Owner Draw</span> or <span class="code-tag">3915 Personal Clearing</span> + DBA Class</td>
+            <td>Always manual review; prevents commingled equity distortion</td>
+          </tr>
+          <tr>
+            <td><span class="code-tag">RULE 4B</span></td>
+            <td><strong>Pre-Auto-Post Hold &amp; Audit</strong></td>
+            <td>All newly created Session 2 rules across Checking, Treasury Vaults, and Corporate Cards</td>
+            <td>Keep <strong>Auto-add / Auto-post OFF</strong>; validate full bank description in For Review</td>
+            <td>Enable Auto-post only at Day 30 close sign-off</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 5: Copyable Session 2 Add-On Service Card & SOW Notes -->
+  <section class="panel" aria-labelledby="addonHeading">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" id="addonHeading">3. Copyable "Session 2 Add-On" Service Card &amp; SOW Deliverable</h2>
+        <p class="panel-desc">Ready-to-paste dark-teal HTML block for <span class="mono-label">UH_Services_Section.html</span> alongside live Statement of Work (SOW) notes tailored to the client's queued institutions.</p>
+      </div>
+    </div>
+
+    <div class="deliverable-grid">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-sm);gap:var(--space-sm);flex-wrap:wrap">
+          <span class="mono-label">Live Preview — UH_Services_Section.html Card</span>
+          <button type="button" class="btn btn-primary btn-sm" id="copyHtmlCardBtn" onclick="copyTextArea('serviceCardHtmlOutput', 'copyHtmlCardBtn', 'Copy HTML Card')">
+            <i data-lucide="copy" class="btn-icon" aria-hidden="true"></i>
+            Copy HTML Card
+          </button>
+        </div>
+
+        <div class="preview-card-box" id="serviceCardVisualPreview"></div>
+
+        <div class="field-group">
+          <label class="field-label" for="serviceCardHtmlOutput">Dark-Teal HTML Snippet (For UH_Services_Section.html)</label>
+          <textarea class="textarea-control" id="serviceCardHtmlOutput" readonly></textarea>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-sm);gap:var(--space-sm);flex-wrap:wrap">
+          <span class="mono-label">Client-Specific Statement of Work (SOW) Clause</span>
+          <button type="button" class="btn btn-qb btn-sm" id="copySowNotesBtn" onclick="copyTextArea('sowNotesOutput', 'copySowNotesBtn', 'Copy SOW Notes')">
+            <i data-lucide="copy" class="btn-icon" aria-hidden="true"></i>
+            Copy SOW Notes
+          </button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="sowNotesOutput">Generated SOW Feed &amp; Rule 1A–4B Verification Addendum</label>
+          <textarea class="textarea-control" id="sowNotesOutput" style="min-height:330px"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    UNIVERSAL HANDS, LLC • SESSION 2 BANK &amp; PLATFORM FEED WALKTHROUGH • POST-COA IMPORT EXECUTION CONSOLE
+  </footer>
+</div>
+
+<api-shim></api-shim>
+<script>
+function escapeHtml(str) {
+  return String(str == null ? `` : str)
+    .replace(/&/g, `&amp;`)
+    .replace(/</g, `&lt;`)
+    .replace(/>/g, `&gt;`)
+    .replace(/"/g, `&quot;`)
+    .replace(/'/g, `&#39;`);
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/`/g, `&#96;`);
+}
+
+// ============================================================================
+// 1. INSTITUTION KNOWLEDGE BASE & CLASSIFICATION ENGINE
+// ============================================================================
+const INSTITUTION_DB = [
+  // Direct Connection Supported: Traditional OAuth Banks
+  {
+    id: `boa`,
+    name: `Bank of America`,
+    aliases: [`bofa`, `bank of america`, `b of a`],
+    category: `direct`,
+    subCategory: `Traditional OAuth Bank`,
+    glCode: `1010 / 1015 / 2020`,
+    glName: `Main Checking / DBA Checking / Business Credit Card`,
+    qboType: `Bank / Credit Card`,
+    qboDetail: `Checking / Credit Card`,
+    pairedAccount: `None (Direct OAuth Bank Feed)`,
+    ruleFocus: `Rule 1A Transfers for CC payments + Rule 3A DBA checking isolation`,
+    summary: `Supports native QuickBooks Online OAuth 2.0 connection. Map primary operating account to 1010, DBA checking to 1015, and BofA Business Advantage cards to 2020.`
+  },
+  {
+    id: `chase`,
+    name: `Chase`,
+    aliases: [`jpmorgan`, `chase bank`, `ink`, `chase business`],
+    category: `direct`,
+    subCategory: `Traditional OAuth Bank`,
+    glCode: `1010 / 1015 / 2020`,
+    glName: `Main Checking / DBA Checking / Chase Ink Card`,
+    qboType: `Bank / Credit Card`,
+    qboDetail: `Checking / Credit Card`,
+    pairedAccount: `None (Direct OAuth Bank Feed)`,
+    ruleFocus: `Rule 1A Transfers for Chase Ink payments & gateway deposits`,
+    summary: `Native QBO OAuth partner. Separate Chase Total/Performance Business Checking (1010/1015) from individual Chase Ink employee sub-cards (2020 parent/sub).`
+  },
+  {
+    id: `wells_fargo`,
+    name: `Wells Fargo`,
+    aliases: [`wells`, `wells fargo`],
+    category: `direct`,
+    subCategory: `Traditional OAuth Bank`,
+    glCode: `1010 / 1015 / 2020`,
+    glName: `Main Checking / DBA Checking / Business Card`,
+    qboType: `Bank / Credit Card`,
+    qboDetail: `Checking / Credit Card`,
+    pairedAccount: `None (Direct OAuth Bank Feed)`,
+    ruleFocus: `Rule 1A Transfers + Rule 2A recurring merchant & wire fees`,
+    summary: `Supports direct QBO OAuth feed. Verify only active business checking and card accounts are checked during the OAuth consent screen to avoid pulling personal accounts.`
+  },
+  {
+    id: `capital_one`,
+    name: `Capital One`,
+    aliases: [`capital one`, `spark`, `cap one`],
+    category: `direct`,
+    subCategory: `Traditional OAuth Bank`,
+    glCode: `1010 / 2020`,
+    glName: `Main Checking / Capital One Spark Card`,
+    qboType: `Bank / Credit Card`,
+    qboDetail: `Checking / Credit Card`,
+    pairedAccount: `None (Direct OAuth Bank Feed)`,
+    ruleFocus: `Rule 1A Transfers for Spark card payments + cash-back credit classification`,
+    summary: `Supports QBO OAuth connection. For Spark cards with multiple employee cards, link only the master billing account if Capital One consolidates statements.`
+  },
+  // Direct Connection Supported: Modern Fintechs with Native QBO Sync
+  {
+    id: `mercury`,
+    name: `Mercury`,
+    aliases: [`mercury`, `mercury treasury`, `choice financial`, `evolve`],
+    category: `direct`,
+    subCategory: `Modern Fintech (Native QBO Sync)`,
+    glCode: `1055`,
+    glName: `Mercury Treasury & Operating Vaults`,
+    qboType: `Bank`,
+    qboDetail: `Checking / Money Market`,
+    pairedAccount: `1030 Tax & Reserve Savings (if separate vault)`,
+    ruleFocus: `Rule 1A internal vault transfers between Checking, Tax Reserve (1030), and Treasury (1055)`,
+    summary: `Native QBO integration supported via Mercury Accounting settings or QBO OAuth. Map each Mercury checking/treasury vault to its own 1055 or 1030 sub-account.`
+  },
+  {
+    id: `relay`,
+    name: `Relay`,
+    aliases: [`relay`, `relayfi`, `thread bank`],
+    category: `direct`,
+    subCategory: `Modern Fintech (Native QBO Sync)`,
+    glCode: `1055`,
+    glName: `Relay Multi-Account Vaults`,
+    qboType: `Bank`,
+    qboDetail: `Checking / Savings`,
+    pairedAccount: `1030 Tax & Reserve Savings (Profit First / Tax Vault)`,
+    ruleFocus: `Rule 1A automatic transfers across Relay checking envelopes`,
+    summary: `Direct QBO sync built into Relay. Map Operating, Payroll, and Tax vaults individually (1055 / 1030) so internal Profit-First sweeps match as Rule 1A Transfers.`
+  },
+  {
+    id: `ramp`,
+    name: `Ramp`,
+    aliases: [`ramp`, `ramp card`, `ramp bill pay`],
+    category: `direct`,
+    subCategory: `Modern Fintech (Native QBO Sync)`,
+    glCode: `2025`,
+    glName: `Ramp Corporate Card Liability`,
+    qboType: `Credit Card`,
+    qboDetail: `Credit Card`,
+    pairedAccount: `1010 Checking (Auto-debit repayment)`,
+    ruleFocus: `Use Ramp native QBO sync for coded receipts; match bank debit via Rule 1A Transfer to 2025`,
+    summary: `Do NOT connect Ramp twice (both QBO Bank Feed and Ramp direct sync). Enable Ramp's native QBO accounting sync to push coded transactions into 2025 and match bank repayments as Rule 1A Transfers.`
+  },
+  {
+    id: `brex`,
+    name: `Brex`,
+    aliases: [`brex`, `brex cash`, `brex card`],
+    category: `direct`,
+    subCategory: `Modern Fintech (Native QBO Sync)`,
+    glCode: `2025 / 1055`,
+    glName: `Brex Corporate Card / Brex Treasury`,
+    qboType: `Credit Card / Bank`,
+    qboDetail: `Credit Card / Checking`,
+    pairedAccount: `1010 Checking (Card settlement)`,
+    ruleFocus: `Native Brex ERP sync into 2025 + Rule 1A Transfer for daily/monthly auto-pay`,
+    summary: `Use Brex's native QuickBooks Online integration for card expenses and receipt attachments into 2025; avoid duplicate OAuth bank feeds on the same card.`
+  },
+
+  // Clearing Substitute Required: Payment Gateways, POS & Marketplaces
+  {
+    id: `stripe`,
+    name: `Stripe`,
+    aliases: [`stripe`, `stripe payments`],
+    category: `clearing`,
+    subCategory: `Payment Gateway (Clearing Substitute Required)`,
+    glCode: `1040`,
+    glName: `Stripe Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees`,
+    ruleFocus: `Rule 1A Transfer: Net Stripe payouts landing in 1010 Checking transfer from 1040 Stripe Clearing`,
+    summary: `DO NOT map Stripe payouts directly to Sales Income. Record gross sales + 6150 fees inside 1040 Stripe Clearing (via Stripe/Synder/A2X or payout journal), then match the bank deposit as a Rule 1A Transfer.`
+  },
+  {
+    id: `square`,
+    name: `Square`,
+    aliases: [`square`, `square pos`, `squareup`],
+    category: `clearing`,
+    subCategory: `POS & Gateway (Clearing Substitute Required)`,
+    glCode: `1041`,
+    glName: `Square Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees`,
+    ruleFocus: `Rule 1A Transfer: Net Square deposits transfer from 1041 Square Clearing to 1010 Checking`,
+    summary: `DO NOT connect Square straight to Checking income. Connect via Square App for QBO (or clearing summary) targeting 1041 Square Clearing + 6150 fees, and match bank deposits as Rule 1A Transfers.`
+  },
+  {
+    id: `paypal_venmo`,
+    name: `PayPal / Venmo`,
+    aliases: [`paypal`, `venmo`, `paypal business`, `venmo business`],
+    category: `clearing`,
+    subCategory: `Digital Wallet & Gateway (Clearing Substitute Required)`,
+    glCode: `1042`,
+    glName: `PayPal / Venmo Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees`,
+    ruleFocus: `Rule 1A Transfer for bank sweeps + Rule 2A for PayPal/Venmo instant transfer & merchant fees`,
+    summary: `Never map PayPal/Venmo transfers directly to income or expenses in Checking. Treat 1042 as a dedicated Bank-type clearing ledger so gross receipts, 6150 fees, and vendor payouts reconcile.`
+  },
+  {
+    id: `clover_toast`,
+    name: `Clover / Toast`,
+    aliases: [`clover`, `toast`, `toast pos`, `pos`],
+    category: `clearing`,
+    subCategory: `POS System (Clearing Substitute Required)`,
+    glCode: `1043`,
+    glName: `Clover / Toast POS Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees + 2215 Sales Tax Payable`,
+    ruleFocus: `Rule 1A Transfer for daily POS batch deposits from 1043 into 1010 Checking`,
+    summary: `POS systems bundle sales, tips, sales tax, and fees. Route daily Z-tape summaries into 1043 POS Clearing and match net bank deposits as Rule 1A Transfers.`
+  },
+  {
+    id: `qb_payments`,
+    name: `QuickBooks Payments`,
+    aliases: [`qb payments`, `quickbooks payments`, `intuit payments`],
+    category: `clearing`,
+    subCategory: `Native Gateway (Clearing Substitute Required)`,
+    glCode: `1044`,
+    glName: `QuickBooks Payments / Undeposited Funds Clearing`,
+    qboType: `Other Current Assets / Bank`,
+    qboDetail: `Undeposited Funds / Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees`,
+    ruleFocus: `Rule 1A Transfer / QBO Deposit Match — never double-book invoice payments on bank feed`,
+    summary: `Invoice payments land in Undeposited Funds / 1044 Clearing first. Match QBO-generated batch deposits in the bank feed rather than creating new Sales entries.`
+  },
+  {
+    id: `shopify`,
+    name: `Shopify`,
+    aliases: [`shopify`, `shopify payments`, `shopify pos`],
+    category: `clearing`,
+    subCategory: `E-Commerce Platform (Clearing Substitute Required)`,
+    glCode: `1045`,
+    glName: `Shopify Payouts Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees + 4090 Returns/Refunds`,
+    ruleFocus: `Rule 1A Transfer for Shopify Payout deposits from 1045 into 1010 Checking`,
+    summary: `DO NOT treat net Shopify payouts as gross revenue. Sync payout summaries (A2X / Shopify Connector / Synder) into 1045 Shopify Clearing + 6150 fees, then match net bank payouts via Rule 1A.`
+  },
+  {
+    id: `amazon_fba`,
+    name: `Amazon FBA`,
+    aliases: [`amazon`, `amazon fba`, `amazon seller`, `seller central`],
+    category: `clearing`,
+    subCategory: `Marketplace (Clearing Substitute Required)`,
+    glCode: `1046`,
+    glName: `Amazon FBA Settlement Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant / FBA Referral Fees + 5030 Fulfillment Fees`,
+    ruleFocus: `Rule 1A Transfer for bi-weekly Amazon settlement deposits from 1046 into 1010`,
+    summary: `Amazon settlements span month-end boundaries and withhold FBA fees, ad spend, and reserves. Always use 1046 Clearing (via A2X/connector) and match net ACH deposits as Rule 1A Transfers.`
+  },
+  {
+    id: `authorize_net`,
+    name: `Authorize.net`,
+    aliases: [`authorize`, `authorize.net`, `authnet`],
+    category: `clearing`,
+    subCategory: `Payment Gateway (Clearing Substitute Required)`,
+    glCode: `1047`,
+    glName: `Authorize.net Settlement Clearing Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `6150 Merchant Processing Fees`,
+    ruleFocus: `Rule 1A Transfer for merchant batch settlements from 1047 into 1010`,
+    summary: `Batch credit card gateways settle net or gross with separate monthly fee debits. Route gateway batches through 1047 Clearing and pair fee debits to 6150.`
+  },
+  {
+    id: `billcom_melio`,
+    name: `Bill.com / Melio`,
+    aliases: [`bill.com`, `bill`, `melio`, `ap clearing`],
+    category: `clearing`,
+    subCategory: `AP / AR Clearing Platform (Clearing Substitute Required)`,
+    glCode: `1048`,
+    glName: `Bill.com / Melio Money Out Clearing`,
+    qboType: `Bank`,
+    qboDetail: `Checking (Clearing)`,
+    pairedAccount: `2000 Accounts Payable + 6150 Payment Fees`,
+    ruleFocus: `Rule 1A Transfer for lump-sum ACH pulls from 1010 Checking into 1048 Bill Pay Clearing`,
+    summary: `Bill.com and Melio often pull one combined debit from Checking for multiple vendor bills. Sync bill payments through 1048 Clearing and match the bank debit as a Rule 1A Transfer.`
+  },
+
+  // Unsupported / Unrecognized (3 Substitute Workaround Paths)
+  {
+    id: `found_bank`,
+    name: `Found Business Banking`,
+    aliases: [`found`, `found banking`, `found business`, `piermont`, `lead bank`],
+    category: `unsupported`,
+    subCategory: `Unsupported Neobank (3-Path Workaround Required)`,
+    glCode: `1010 / 1015`,
+    glName: `Found Business Checking (Manual / Partner-Bank Mapped)`,
+    qboType: `Bank`,
+    qboDetail: `Checking`,
+    pairedAccount: `1030 Found Tax Pocket (if tracked separately)`,
+    ruleFocus: `Rule 1A pocket transfers + Rule 3A Schedule C / Owner Draw checks`,
+    summary: `Found Business Banking frequently fails direct QBO OAuth discovery under the consumer brand name. Execute the 3-Path Unsupported Institution Protocol below before leaving Session 2.`,
+    partnerHint: `Search "Piermont Bank" or "Lead Bank" (Found's underlying FDIC partner banks) or full legal entity "Found Technologies" in QBO Link Account.`
+  },
+  {
+    id: `local_cu`,
+    name: `Local Credit Union`,
+    aliases: [`credit union`, `local bank`, `community bank`, `cu`, `fcu`],
+    category: `unsupported`,
+    subCategory: `Regional / Credit Union (3-Path Workaround Required)`,
+    glCode: `1010 / 1015 / 2020`,
+    glName: `Credit Union Checking / Savings / Card`,
+    qboType: `Bank / Credit Card`,
+    qboDetail: `Checking / Credit Card`,
+    pairedAccount: `2520 Equipment / Term Loan (if CU holds loan)`,
+    ruleFocus: `Verify .QBO/.QFX FITIDs on manual import + Rule 1A loan/card payment splits`,
+    summary: `Many local credit unions use legacy core portals without Intuit OAuth APIs. Run the 3-Path Workaround Protocol to test login URL matching, request support, and establish a .QBO/.CSV cadence.`,
+    partnerHint: `Search the exact FDIC/NCUA charter name (e.g., "Delta Community Credit Union") or paste the online banking login URL directly inside QBO's search box.`
+  },
+  {
+    id: `unrecognized`,
+    name: `Unrecognized / Not Listed`,
+    aliases: [`unrecognized`, `not listed`, `other`, `unknown`, `custom bank`],
+    category: `unsupported`,
+    subCategory: `Unrecognized / Custom Institution (3-Path Workaround Required)`,
+    glCode: `1010 / 1055`,
+    glName: `Custom Institution Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking`,
+    pairedAccount: `Review COA for matching sub-account`,
+    ruleFocus: `Test 3-Path Workaround; keep Auto-post OFF until first statement reconciles`,
+    summary: `Institution is not in QuickBooks Online's verified direct-OAuth or standard gateway list. Walk the client through Workaround Paths (a), (b), and (c) live during Session 2.`,
+    partnerHint: `Check the client's bank statement footer for the issuing FDIC charter bank name (e.g., Evolve Bank & Trust, Sunrise Banks, Thread Bank, Coastal Community Bank).`
+  }
+];
+
+const SAMPLE_PACKETS = {
+  ecom: {
+    name: `Elena Vance`,
+    company: `Vance Outdoor Goods LLC`,
+    email: `elena@vancegoods.example.com`,
+    software: `Xero`,
+    recommendedTier: `QBO Plus`,
+    institutions: [`Chase`, `Mercury`, `Stripe`, `Shopify`, `PayPal / Venmo`]
+  },
+  solo: {
+    name: `Marcus Holloway`,
+    company: `Holloway Design Studio`,
+    email: `marcus@hollowaydesign.example.com`,
+    software: `Wave`,
+    recommendedTier: `QBO Essentials`,
+    institutions: [`Bank of America`, `Found Business Banking`, `Square`]
+  },
+  contractor: {
+    name: `Derrick Mercer`,
+    company: `Mercer Specialty Contracting Inc.`,
+    email: `derrick@mercercontracting.example.com`,
+    software: `Quicken Classic Business & Personal (Desktop)`,
+    recommendedTier: `QBO Plus`,
+    institutions: [`Wells Fargo`, `Ramp`, `Local Credit Union`, `Bill.com / Melio`]
+  }
+};
+
+// ============================================================================
+// 2. APPLICATION STATE (PERSISTED VIA notebookAppApi)
+// ============================================================================
+let appState = {
+  clientName: ``,
+  clientCompany: ``,
+  sourceLedger: `QuickBooks Online (Migration / Cleanup)`,
+  targetQboTier: `QBO Plus`,
+  activeInstUid: null,
+  institutions: []
+};
+
+let uidCounter = 1;
+
+function nextUid() {
+  uidCounter += 1;
+  return `inst_${Date.now()}_${uidCounter}`;
+}
+
+async function persistState() {
+  if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+    try {
+      await window.notebookAppApi.setAppState(appState);
+    } catch (err) {
+      // Fail gracefully if host storage quota exceeded
+    }
+  }
+}
+
+// ============================================================================
+// 3. CLASSIFICATION & CHECKLIST GENERATOR
+// ============================================================================
+function classifyInstitutionName(rawName) {
+  const clean = (rawName || ``).trim();
+  const lower = clean.toLowerCase();
+  if (!clean) return null;
+
+  // Match exact or alias
+  for (let i = 0; i < INSTITUTION_DB.length; i++) {
+    const item = INSTITUTION_DB[i];
+    if (item.name.toLowerCase() === lower) return item;
+    if (item.aliases.some((al) => lower === al || lower.includes(al))) {
+      return item;
+    }
+  }
+
+  // Fallback for any custom unrecognized institution
+  return {
+    id: `custom_unrecognized`,
+    name: clean,
+    category: `unsupported`,
+    subCategory: `Unrecognized / Unsupported Institution (3-Path Workaround)`,
+    glCode: `1010 / 1055`,
+    glName: `${clean} Operating Account`,
+    qboType: `Bank`,
+    qboDetail: `Checking`,
+    pairedAccount: `Verify matching GL in imported COA`,
+    ruleFocus: `Run 3-Path Workaround; keep Auto-post OFF until first statement tie-out`,
+    summary: `"${clean}" is not a verified direct-OAuth bank or standard clearing gateway. Follow the 3 substitute workaround paths (a, b, and c) live with the client.`,
+    partnerHint: `Look at the bottom of the "${clean}" PDF statement or Terms of Service for the FDIC partner bank charter name (often different from the fintech app name).`
+  };
+}
+
+function buildStepsForInstitution(meta) {
+  if (meta.category === `direct`) {
+    return [
+      {
+        id: `s1`,
+        title: `Verify imported COA target (${meta.glCode}) & last 4 account digits`,
+        detail: `Confirm the QBO Chart of Accounts row matches the client's live ${meta.name} statement ending digits and Account Type (${meta.qboType}).`,
+        done: false
+      },
+      {
+        id: `s2`,
+        title: `Authenticate ${meta.name} via QBO OAuth / Native Sync`,
+        detail: `Go to Transactions -> Bank transactions -> Link account. Select only active business accounts (exclude personal accounts) and map to ${meta.glCode}.`,
+        done: false
+      },
+      {
+        id: `s3`,
+        title: `Lock transaction pull start date to migration cutover date`,
+        detail: `Prevent duplicate pre-cutover entries and Opening Balance Equity distortion by pulling strictly from the approved cutover date forward.`,
+        done: false
+      },
+      {
+        id: `s4`,
+        title: `Enable "Show full bank description" in QBO Feed Settings`,
+        detail: `Click the small Gear icon inside the Bank Feed register -> check "Show bank details" (raw memo text) so ACH trace IDs, processor names, and transfer descriptors are visible.`,
+        done: false
+      },
+      {
+        id: `s5`,
+        title: `Configure & verify Initial Bank Rules (1A–4B) with Auto-post OFF`,
+        detail: `${meta.ruleFocus}. Leave Auto-add / Auto-post unchecked until 14–30 days of clean review.`,
+        done: false
+      },
+      {
+        id: `s6`,
+        title: `Run live Rule 1A match & verify register balance tie-out`,
+        detail: `Test at least 2 For Review transactions (1 deposit/transfer, 1 expense) and confirm the QBO bank balance aligns with the live portal.`,
+        done: false
+      }
+    ];
+  }
+
+  if (meta.category === `clearing`) {
+    return [
+      {
+        id: `s1`,
+        title: `Verify Clearing Substitute (${meta.glCode}) & 6150 Fees exist in COA`,
+        detail: `Confirm ${meta.glCode} (${meta.glName}) is set up as a Bank/Clearing account alongside 6150 Merchant Processing Fees. Do NOT map ${meta.name} directly to 1010 Checking.`,
+        done: false
+      },
+      {
+        id: `s2`,
+        title: `Connect ${meta.name} payout feed or clearing connector (not raw bank feed)`,
+        detail: `Configure ${meta.name} app integration (or payout summary import) to post gross sales, refunds, and 6150 fees into ${meta.glCode}.`,
+        done: false
+      },
+      {
+        id: `s3`,
+        title: `Enable "Show full bank description" on 1010 / 1015 Checking feed`,
+        detail: `Inside the main Checking feed Gear menu, turn on full raw bank descriptions so ${meta.name} payout batch IDs and net ACH descriptors are easy to spot.`,
+        done: false
+      },
+      {
+        id: `s4`,
+        title: `Build Rule 1A Transfer rule for net ${meta.name} payouts`,
+        detail: `Create Rule 1A: When Checking receives net ${meta.name} deposit -> Record as Transfer from ${meta.glCode} to 1010/1015 Checking (never categorize as Sales Income).`,
+        done: false
+      },
+      {
+        id: `s5`,
+        title: `Verify Rule 2A & 4B guardrails with Auto-post OFF`,
+        detail: `Verify separate 6150 fee debits (Rule 2A) and keep Auto-add turned OFF (Rule 4B) until ${meta.glCode} zeroes out cleanly at month-end.`,
+        done: false
+      },
+      {
+        id: `s6`,
+        title: `Confirm ${meta.glCode} Clearing balance ties to pending ${meta.name} payouts`,
+        detail: `Check the ${meta.glCode} register balance after matching the latest payout; remaining balance should equal only in-transit payouts.`,
+        done: false
+      }
+    ];
+  }
+
+  // Unsupported / Unrecognized 3-Path Workaround Checklist
+  return [
+    {
+      id: `s1`,
+      title: `Verify target GL (${meta.glCode}) & confirm no duplicate feed exists`,
+      detail: `Ensure ${meta.name} has a dedicated account in the imported COA before attempting workaround connections.`,
+      done: false
+    },
+    {
+      id: `s2`,
+      title: `Workaround (a): Test Partner-Bank Charter & Full Legal Name search`,
+      detail: `${meta.partnerHint || `Search the underlying FDIC partner bank charter name or exact login URL inside QBO Link Account.`}`,
+      done: false
+    },
+    {
+      id: `s3`,
+      title: `Workaround (b): Check In-App Connector & submit "Request a provider"`,
+      detail: `Inspect ${meta.name}'s own Settings -> Integrations tab for a native push sync or vetted connector, and click "Request support for your bank" in QBO if missing.`,
+      done: false
+    },
+    {
+      id: `s4`,
+      title: `Workaround (c): Execute Manual File Upload fallback (.QBO / .QFX / .CSV)`,
+      detail: `Download statement export from ${meta.name} (prefer .QBO/.QFX Web Connect for FITID deduplication; otherwise 3/4-column .CSV) -> Transactions -> Upload from file.`,
+      done: false
+    },
+    {
+      id: `s5`,
+      title: `Enable "Show full bank description" & stage Rules 1A–4B (Auto-post OFF)`,
+      detail: `Turn on raw bank details via the Feed Gear icon and create Rules 1A–4B with Auto-post OFF so future manual uploads categorize cleanly without duplicates.`,
+      done: false
+    },
+    {
+      id: `s6`,
+      title: `Set recurring weekly/monthly upload SOP & verify ending balance`,
+      detail: `Document the client's upload cadence in SOW notes and confirm the uploaded register balance matches the PDF statement ending balance.`,
+      done: false
+    }
+  ];
+}
+
+function createInstitutionRecord(rawName, customGlOverride) {
+  const meta = classifyInstitutionName(rawName);
+  if (!meta) return null;
+  return {
+    uid: nextUid(),
+    name: meta.name,
+    category: meta.category,
+    subCategory: meta.subCategory,
+    glCode: customGlOverride || meta.glCode,
+    glName: meta.glName,
+    qboType: meta.qboType,
+    qboDetail: meta.qboDetail,
+    pairedAccount: meta.pairedAccount,
+    ruleFocus: meta.ruleFocus,
+    summary: meta.summary,
+    partnerHint: meta.partnerHint || ``,
+    notes: ``,
+    steps: buildStepsForInstitution(meta)
+  };
+}
+
+// ============================================================================
+// 4. ECOSYSTEM BRIDGE LOADER (URL PARAMS, JSON FILE, PASTE, SAMPLES)
+// ============================================================================
+function normalizePacketInstitutions(pkt) {
+  const collected = [];
+  if (Array.isArray(pkt.institutions)) {
+    pkt.institutions.forEach((x) => {
+      if (typeof x === `string` && x.trim()) collected.push(x.trim());
+      else if (x && x.name) collected.push(x.name.trim());
+    });
+  }
+  const railMap = {
+    stripe: `Stripe`,
+    square: `Square`,
+    paypal: `PayPal / Venmo`,
+    venmo: `PayPal / Venmo`,
+    clover: `Clover / Toast`,
+    toast: `Clover / Toast`,
+    qbpay: `QuickBooks Payments`,
+    shopify: `Shopify`,
+    amazon: `Amazon FBA`,
+    authnet: `Authorize.net`,
+    billcom: `Bill.com / Melio`,
+    melio: `Bill.com / Melio`,
+    mercury: `Mercury`,
+    relay: `Relay`,
+    ramp: `Ramp`,
+    brex: `Brex`,
+    chase: `Chase`,
+    boa: `Bank of America`,
+    wellsfargo: `Wells Fargo`,
+    capone: `Capital One`,
+    found: `Found Business Banking`
+  };
+  if (Array.isArray(pkt.rails)) {
+    pkt.rails.forEach((r) => {
+      const key = String(r).toLowerCase().trim();
+      const mapped = railMap[key] || r;
+      if (mapped && !collected.includes(mapped)) collected.push(mapped);
+    });
+  }
+  if (Array.isArray(pkt.banks)) {
+    pkt.banks.forEach((b) => {
+      if (b && !collected.includes(b)) collected.push(b);
+    });
+  }
+  return collected;
+}
+
+function matchSelectValue(selectId, candidate) {
+  const sel = document.getElementById(selectId);
+  if (!sel || !candidate) return;
+  const lower = String(candidate).toLowerCase();
+  for (let i = 0; i < sel.options.length; i++) {
+    const opt = sel.options[i];
+    if (opt.value.toLowerCase() === lower || opt.value.toLowerCase().includes(lower) || lower.includes(opt.value.toLowerCase())) {
+      sel.value = opt.value;
+      return opt.value;
+    }
+  }
+  return sel.value;
+}
+
+async function applyEcosystemPacket(pkt, sourceLabel) {
+  if (!pkt || typeof pkt !== `object`) return;
+
+  if (pkt.name || pkt.clientName) {
+    appState.clientName = String(pkt.name || pkt.clientName).trim();
+  }
+  if (pkt.company || pkt.clientCompany) {
+    appState.clientCompany = String(pkt.company || pkt.clientCompany).trim();
+  }
+  if (pkt.software || pkt.sourceLedger || pkt.platform) {
+    const matched = matchSelectValue(`sourceLedger`, pkt.software || pkt.sourceLedger || pkt.platform);
+    if (matched) appState.sourceLedger = matched;
+  }
+  if (pkt.recommendedTier || pkt.targetQboTier || pkt.targetTier) {
+    const matchedTier = matchSelectValue(`targetQboTier`, pkt.recommendedTier || pkt.targetQboTier || pkt.targetTier);
+    if (matchedTier) appState.targetQboTier = matchedTier;
+  }
+
+  const instNames = normalizePacketInstitutions(pkt);
+  if (instNames.length > 0) {
+    appState.institutions = [];
+    instNames.forEach((name) => {
+      const rec = createInstitutionRecord(name);
+      if (rec) appState.institutions.push(rec);
+    });
+    if (appState.institutions.length > 0) {
+      appState.activeInstUid = appState.institutions[0].uid;
+    }
+  }
+
+  syncClientInputsFromState();
+  await persistState();
+  renderAll();
+  setBridgeStatus(`Loaded uh_active_client packet from ${sourceLabel} (${instNames.length} institution${instNames.length === 1 ? `` : `s`} queued).`, `success`);
+}
+
+function tryReadUrlParams() {
+  const params = new URLSearchParams(window.location.search || ``);
+  const rawPacket = params.get(`uh_client`) || params.get(`data`);
+  if (rawPacket) {
+    try {
+      const decoded = decodeURIComponent(rawPacket);
+      const parsed = JSON.parse(decoded);
+      return { packet: parsed, label: `URL ?uh_client= parameter` };
+    } catch (e1) {
+      try {
+        const b64 = atob(rawPacket);
+        const parsed = JSON.parse(b64);
+        return { packet: parsed, label: `URL base64 ?data= parameter` };
+      } catch (e2) {
+        // Ignore malformed param
+      }
+    }
+  }
+  const client = params.get(`client`);
+  const platform = params.get(`platform`);
+  const company = params.get(`company`);
+  if (client || platform || company) {
+    return {
+      packet: {
+        name: client || ``,
+        company: company || ``,
+        software: platform || ``
+      },
+      label: `URL query parameters`
+    };
+  }
+  return null;
+}
+
+function togglePasteDrawer() {
+  const dr = document.getElementById(`pasteDrawer`);
+  if (!dr) return;
+  dr.classList.toggle(`is-open`);
+}
+
+async function applyPastedJson() {
+  const area = document.getElementById(`pasteJsonArea`);
+  if (!area) return;
+  const raw = area.value.trim();
+  if (!raw) {
+    setBridgeStatus(`Paste a valid uh_active_client JSON object before applying.`, `error`);
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    await applyEcosystemPacket(parsed, `Pasted .JSON`);
+    const dr = document.getElementById(`pasteDrawer`);
+    if (dr) dr.classList.remove(`is-open`);
+  } catch (err) {
+    setBridgeStatus(`Invalid JSON syntax: verify opening and closing braces { ... }.`, `error`);
+  }
+}
+
+function handleJsonFileUpload(input) {
+  const file = input && input.files ? input.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function () {
+    try {
+      const parsed = JSON.parse(String(reader.result || ``));
+      await applyEcosystemPacket(parsed, `Uploaded ${file.name}`);
+    } catch (err) {
+      setBridgeStatus(`Could not parse "${file.name}" as valid JSON.`, `error`);
+    }
+    input.value = ``;
+  };
+  reader.readAsText(file);
+}
+
+async function loadSamplePacket(key) {
+  const sample = SAMPLE_PACKETS[key];
+  if (!sample) return;
+  await applyEcosystemPacket(sample, `Sample Paid Discovery (${sample.company})`);
+}
+
+function setBridgeStatus(message, tone) {
+  const el = document.getElementById(`bridgeStatus`);
+  if (!el) return;
+  el.className = `status-banner`;
+  if (tone === `success`) el.classList.add(`is-success`);
+  else if (tone === `warning`) el.classList.add(`is-warning`);
+  else if (tone === `error`) el.classList.add(`is-error`);
+  const span = el.querySelector(`span`);
+  if (span) span.textContent = message;
+}
+
+// ============================================================================
+// 5. SOFTWARE UPGRADE & BOTTLENECK DETECTOR
+// ============================================================================
+function evaluateLedgerBottleneck() {
+  const src = appState.sourceLedger || ``;
+  const target = appState.targetQboTier || ``;
+  const alertEl = document.getElementById(`bottleneckAlert`);
+  const textEl = document.getElementById(`bottleneckText`);
+  if (!alertEl || !textEl) return;
+
+  let msg = ``;
+  if (src.includes(`Wave`)) {
+    msg = `Software Upgrade Flag — Wave Accounting Bottleneck: Wave frequently disconnects third-party bank feeds, lacks native inventory valuation, and offers no true multi-rail clearing automation. Complete migration into ${target} before locking automated Bank Rules 1A–4B.`;
+  } else if (src.includes(`QB Money`)) {
+    msg = `Software Upgrade Flag — QuickBooks Money ($0) Limit: QB Money caps starter invoicing and lacks a full double-entry Chart of Accounts, Accounts Payable, and Rule 1A–4B bank feed engine. Upgrade to QBO Essentials or ${target} to activate imported COA feeds.`;
+  } else if (src.includes(`QB Solopreneur`)) {
+    msg = `Software Upgrade Flag — QuickBooks Solopreneur Limit: Solopreneur locks the ledger to a 21-line Schedule C taxonomy with no A/P, multi-user access, or custom clearing accounts (1040–1048). Upgrade to QBO Essentials/Plus before Session 2 feed mapping.`;
+  } else if (src.includes(`Quicken Cloud`)) {
+    msg = `Software Upgrade Flag — Quicken Cloud / Simplifi Limit: Quicken Cloud exports flat category CSVs with no formal Accounts Payable sub-ledger or double-entry Balance Sheet feeds. Migrate into ${target} and isolate personal draws via 3915 Clearing.`;
+  } else if (src.includes(`Quicken Classic`)) {
+    msg = `Migration Note — Quicken Classic Desktop (.QDF): Local desktop files do not sync live to QBO feeds. Export cutoff .QIF/.CSV lists and establish fresh QBO OAuth connections while isolating personal transactions into 3915 Clearing.`;
+  } else if (src.includes(`Simple Start`) || target === `QBO Simple Start`) {
+    const hasBills = appState.institutions.some((i) => i.name.includes(`Bill.com`) || i.category === `clearing`);
+    if (hasBills) {
+      msg = `Tier Guardrail — QBO Simple Start Limit: Client has multi-rail clearing or A/P feeds queued, which benefit from QBO Essentials (A/P + 3 users) or QBO Plus (Inventory + Projects + Classes).`;
+    }
+  }
+
+  if (msg) {
+    alertEl.style.display = `flex`;
+    textEl.textContent = msg;
+  } else {
+    alertEl.style.display = `none`;
+    textEl.textContent = ``;
+  }
+}
+
+// ============================================================================
+// 6. INSTITUTION SEARCH, QUEUE & WALKTHROUGH INTERACTIONS
+// ============================================================================
+function syncClientInputsFromState() {
+  const cName = document.getElementById(`clientName`);
+  const cComp = document.getElementById(`clientCompany`);
+  const src = document.getElementById(`sourceLedger`);
+  const tgt = document.getElementById(`targetQboTier`);
+  if (cName) cName.value = appState.clientName || ``;
+  if (cComp) cComp.value = appState.clientCompany || ``;
+  if (src && appState.sourceLedger) src.value = appState.sourceLedger;
+  if (tgt && appState.targetQboTier) tgt.value = appState.targetQboTier;
+}
+
+async function onClientMetaChange() {
+  const cName = document.getElementById(`clientName`);
+  const cComp = document.getElementById(`clientCompany`);
+  const src = document.getElementById(`sourceLedger`);
+  const tgt = document.getElementById(`targetQboTier`);
+  appState.clientName = cName ? cName.value.trim() : ``;
+  appState.clientCompany = cComp ? cComp.value.trim() : ``;
+  appState.sourceLedger = src ? src.value : appState.sourceLedger;
+  appState.targetQboTier = tgt ? tgt.value : appState.targetQboTier;
+
+  await persistState();
+  evaluateLedgerBottleneck();
+  renderDeliverables();
+}
+
+function getBadgeClass(cat) {
+  if (cat === `direct`) return `badge-direct`;
+  if (cat === `clearing`) return `badge-clearing`;
+  return `badge-unsupported`;
+}
+
+function getBadgeLabel(cat) {
+  if (cat === `direct`) return `Direct OAuth`;
+  if (cat === `clearing`) return `Clearing Substitute`;
+  return `3-Path Workaround`;
+}
+
+function handleSearchInput(val) {
+  const listEl = document.getElementById(`suggestionsList`);
+  if (!listEl) return;
+  const q = (val || ``).trim().toLowerCase();
+  if (!q) {
+    listEl.classList.remove(`is-open`);
+    listEl.innerHTML = ``;
+    return;
+  }
+
+  const matches = INSTITUTION_DB.filter((item) => {
+    return item.name.toLowerCase().includes(q) || item.aliases.some((a) => a.includes(q));
+  });
+
+  let html = matches.map((m) => `
+    <button type="button" class="suggestion-item" onclick="selectSuggestion('${escapeAttr(m.name)}')">
+      <span class="suggestion-name">${escapeHtml(m.name)}</span>
+      <span class="path-badge ${getBadgeClass(m.category)}">${getBadgeLabel(m.category)}</span>
+    </button>
+  `).join(``);
+
+  const exactHit = matches.some((m) => m.name.toLowerCase() === q);
+  if (!exactHit) {
+    html += `
+      <button type="button" class="suggestion-item" onclick="selectSuggestion('${escapeAttr(val.trim())}')">
+        <span class="suggestion-name">Add custom / unrecognized: &ldquo;${escapeHtml(val.trim())}&rdquo;</span>
+        <span class="path-badge badge-unsupported">3-Path Workaround</span>
+      </button>
+    `;
+  }
+
+  listEl.innerHTML = html;
+  listEl.classList.add(`is-open`);
+}
+
+function handleSearchKeydown(ev) {
+  if (ev.key === `Enter`) {
+    ev.preventDefault();
+    addInstitutionFromInput();
+  } else if (ev.key === `Escape`) {
+    const listEl = document.getElementById(`suggestionsList`);
+    if (listEl) listEl.classList.remove(`is-open`);
+  }
+}
+
+function selectSuggestion(name) {
+  const input = document.getElementById(`instSearchInput`);
+  const listEl = document.getElementById(`suggestionsList`);
+  if (input) input.value = ``;
+  if (listEl) listEl.classList.remove(`is-open`);
+  addKnownInstitution(name);
+}
+
+function addInstitutionFromInput() {
+  const input = document.getElementById(`instSearchInput`);
+  const listEl = document.getElementById(`suggestionsList`);
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) {
+    setBridgeStatus(`Type an institution name (or pick a quick-select chip) to add it to Session 2.`, `warning`);
+    input.focus();
+    return;
+  }
+  input.value = ``;
+  if (listEl) listEl.classList.remove(`is-open`);
+  addKnownInstitution(val);
+}
+
+async function addKnownInstitution(name) {
+  const rec = createInstitutionRecord(name);
+  if (!rec) return;
+  appState.institutions.push(rec);
+  appState.activeInstUid = rec.uid;
+  await persistState();
+  renderAll();
+  setBridgeStatus(`Added "${rec.name}" (${getBadgeLabel(rec.category)}) to the Session 2 walkthrough queue.`, `success`);
+}
+
+async function selectInstitution(uid) {
+  appState.activeInstUid = uid;
+  await persistState();
+  renderQueue();
+  renderWalkthrough();
+}
+
+async function removeActiveInstitution() {
+  if (!appState.activeInstUid) return;
+  const idx = appState.institutions.findIndex((x) => x.uid === appState.activeInstUid);
+  if (idx === -1) return;
+  const removedName = appState.institutions[idx].name;
+  appState.institutions.splice(idx, 1);
+  appState.activeInstUid = appState.institutions.length > 0 ? appState.institutions[Math.max(0, idx - 1)].uid : null;
+  await persistState();
+  renderAll();
+  setBridgeStatus(`Removed "${removedName}" from Session 2 queue.`, `default`);
+}
+
+async function toggleStep(uid, stepId) {
+  const inst = appState.institutions.find((x) => x.uid === uid);
+  if (!inst) return;
+  const step = inst.steps.find((s) => s.id === stepId);
+  if (!step) return;
+  step.done = !step.done;
+  await persistState();
+  renderKPIs();
+  renderQueue();
+  renderWalkthrough();
+  renderDeliverables();
+}
+
+async function markActiveAllDone() {
+  const inst = appState.institutions.find((x) => x.uid === appState.activeInstUid);
+  if (!inst) return;
+  inst.steps.forEach((s) => { s.done = true; });
+  await persistState();
+  renderKPIs();
+  renderQueue();
+  renderWalkthrough();
+  renderDeliverables();
+}
+
+async function updateActiveInstitutionField(field, value) {
+  const inst = appState.institutions.find((x) => x.uid === appState.activeInstUid);
+  if (!inst) return;
+  inst[field] = value;
+  await persistState();
+  renderQueue();
+  renderDeliverables();
+}
+
+async function resetSession(btn) {
+  if (!btn) return;
+  if (btn.dataset.armed !== `true`) {
+    btn.dataset.armed = `true`;
+    btn.innerHTML = `<i data-lucide="alert-circle" class="btn-icon" aria-hidden="true"></i> Click again to reset`;
+    refreshIcons();
+    setTimeout(() => {
+      if (btn.dataset.armed === `true`) {
+        btn.dataset.armed = `false`;
+        btn.innerHTML = `<i data-lucide="rotate-ccw" class="btn-icon" aria-hidden="true"></i> Reset Session`;
+        refreshIcons();
+      }
+    }, 3500);
+    return;
+  }
+
+  btn.dataset.armed = `false`;
+  btn.innerHTML = `<i data-lucide="rotate-ccw" class="btn-icon" aria-hidden="true"></i> Reset Session`;
+  appState = {
+    clientName: ``,
+    clientCompany: ``,
+    sourceLedger: `QuickBooks Online (Migration / Cleanup)`,
+    targetQboTier: `QBO Plus`,
+    activeInstUid: null,
+    institutions: []
+  };
+  syncClientInputsFromState();
+  await persistState();
+  renderAll();
+  setBridgeStatus(`Session cleared. Load a Paid Discovery .JSON packet or add an institution to begin.`, `default`);
+}
+
+// ============================================================================
+// 7. RENDERING FUNCTIONS
+// ============================================================================
+function renderKPIs() {
+  const insts = appState.institutions;
+  const total = insts.length;
+  const direct = insts.filter((i) => i.category === `direct`).length;
+  const clearing = insts.filter((i) => i.category === `clearing`).length;
+  const unsupported = insts.filter((i) => i.category === `unsupported`).length;
+
+  let totalSteps = 0;
+  let doneSteps = 0;
+  insts.forEach((i) => {
+    totalSteps += i.steps.length;
+    doneSteps += i.steps.filter((s) => s.done).length;
+  });
+  const pct = totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+
+  const setTxt = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
+  };
+  setTxt(`kpiTotal`, String(total));
+  setTxt(`kpiDirect`, String(direct));
+  setTxt(`kpiClearing`, String(clearing));
+  setTxt(`kpiUnsupported`, String(unsupported));
+  setTxt(`kpiProgress`, `${pct}%`);
+  setTxt(`kpiProgressSub`, `${doneSteps} / ${totalSteps} steps checked`);
+
+  const bar = document.getElementById(`kpiProgressBar`);
+  if (bar) bar.style.width = `${pct}%`;
+}
+
+function renderQueue() {
+  const queueEl = document.getElementById(`instQueue`);
+  const countEl = document.getElementById(`queueCountLabel`);
+  if (!queueEl) return;
+
+  if (countEl) {
+    countEl.textContent = `${appState.institutions.length} added`;
+  }
+
+  if (appState.institutions.length === 0) {
+    queueEl.innerHTML = `
+      <div class="empty-state">
+        <h3>No Institutions Queued Yet</h3>
+        <p style="margin:0;font-size:0.875rem">Type a bank, gateway, or &ldquo;Unrecognized&rdquo; above, pick a quick chip, or load a sample discovery packet to begin Session 2.</p>
+      </div>
+    `;
+    return;
+  }
+
+  queueEl.innerHTML = appState.institutions.map((inst) => {
+    const done = inst.steps.filter((s) => s.done).length;
+    const total = inst.steps.length;
+    const activeCls = inst.uid === appState.activeInstUid ? ` is-selected` : ``;
+    return `
+      <button type="button" class="inst-tab${activeCls}" onclick="selectInstitution('${escapeAttr(inst.uid)}')">
+        <div>
+          <span class="inst-tab-name">${escapeHtml(inst.name)}</span>
+          <span class="inst-tab-meta">GL ${escapeHtml(inst.glCode)} &bull; ${done}/${total} steps</span>
+        </div>
+        <span class="path-badge ${getBadgeClass(inst.category)}">${getBadgeLabel(inst.category)}</span>
+      </button>
+    `;
+  }).join(``);
+}
+
+function renderWalkthrough() {
+  const bodyEl = document.getElementById(`walkthroughBody`);
+  const actEl = document.getElementById(`activeInstHeaderActions`);
+  if (!bodyEl) return;
+
+  const inst = appState.institutions.find((x) => x.uid === appState.activeInstUid);
+  if (!inst) {
+    if (actEl) actEl.style.display = `none`;
+    bodyEl.innerHTML = `
+      <div class="empty-state">
+        <h3>Select or Add an Institution to Start the Walkthrough</h3>
+        <p style="margin:0;font-size:0.875rem">Each added bank, payment gateway, or unsupported fintech receives tailored COA mapping, substitute paths, and a step-by-step Session 2 checklist.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (actEl) actEl.style.display = `flex`;
+
+  const calloutClass = inst.category === `direct`
+    ? `path-direct`
+    : inst.category === `clearing`
+      ? `path-clearing`
+      : `path-unsupported`;
+
+  const doneCount = inst.steps.filter((s) => s.done).length;
+
+  let workaroundHtml = ``;
+  if (inst.category === `unsupported`) {
+    workaroundHtml = `
+      <div class="workaround-grid" aria-label="Three Unsupported Institution Substitute Paths">
+        <div class="workaround-card">
+          <span class="workaround-step">Substitute Path (a)</span>
+          <h4>Partner-Bank / Full Legal Name Search</h4>
+          <p>${escapeHtml(inst.partnerHint || `Search the underlying FDIC partner bank charter name or exact online banking login URL inside QBO Link Account.`)}</p>
+        </div>
+        <div class="workaround-card">
+          <span class="workaround-step">Substitute Path (b)</span>
+          <h4>In-App / 3rd-Party Connector + Request</h4>
+          <p>Check ${escapeHtml(inst.name)}&rsquo;s in-app Integrations for direct QBO push sync or vetted middleware, and submit &ldquo;Request support for your bank&rdquo; inside QBO.</p>
+        </div>
+        <div class="workaround-card">
+          <span class="workaround-step">Substitute Path (c)</span>
+          <h4>Manual File Upload (.QBO / .QFX / .CSV)</h4>
+          <p>Download .QBO/.QFX Web Connect (preferred for FITID deduplication) or clean 3/4-column .CSV and upload via Transactions &rarr; Upload from file.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  const stepsHtml = inst.steps.map((s) => `
+    <li class="chk-item${s.done ? ` is-done` : ``}" onclick="toggleStep('${escapeAttr(inst.uid)}','${escapeAttr(s.id)}')">
+      <input
+        type="checkbox"
+        class="chk-box"
+        ${s.done ? `checked` : ``}
+        aria-label="${escapeAttr(s.title)}"
+        onclick="event.stopPropagation();toggleStep('${escapeAttr(inst.uid)}','${escapeAttr(s.id)}')"
+      >
+      <div>
+        <span class="chk-title">${escapeHtml(s.title)}</span>
+        <span class="chk-detail">${escapeHtml(s.detail)}</span>
+      </div>
+    </li>
+  `).join(``);
+
+  bodyEl.innerHTML = `
+    <div class="classification-callout ${calloutClass}">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-sm);margin-bottom:var(--space-xs)">
+        <strong style="font-size:1.08rem;color:var(--on-surface)">${escapeHtml(inst.name)}</strong>
+        <span class="path-badge ${getBadgeClass(inst.category)}">${escapeHtml(inst.subCategory)}</span>
+      </div>
+      <p style="margin:0;font-size:0.9rem;color:var(--on-surface-variant)">${escapeHtml(inst.summary)}</p>
+    </div>
+
+    <div class="mapping-grid">
+      <div class="mapping-card">
+        <div class="field-label">Target GL Account #</div>
+        <input
+          class="input-control"
+          style="margin-top:var(--space-xs);min-height:38px;font-family:var(--font-label)"
+          type="text"
+          value="${escapeAttr(inst.glCode)}"
+          aria-label="Target GL Account Number"
+          onchange="updateActiveInstitutionField('glCode', this.value)"
+        >
+      </div>
+      <div class="mapping-card">
+        <span class="mono-label">QBO Type / Detail Type</span>
+        <span class="mapping-val">${escapeHtml(inst.qboType)} &bull; ${escapeHtml(inst.qboDetail)}</span>
+      </div>
+      <div class="mapping-card">
+        <span class="mono-label">Paired Fee / Offset GL</span>
+        <span class="mapping-val">${escapeHtml(inst.pairedAccount)}</span>
+      </div>
+    </div>
+
+    ${workaroundHtml}
+
+    <div class="checklist-header">
+      <div>
+        <h3 style="margin:0;font-size:var(--subhead-size);color:var(--on-surface)">Session 2 Live Verification Checklist</h3>
+        <span class="mono-label">${doneCount} of ${inst.steps.length} steps completed for ${escapeHtml(inst.name)}</span>
+      </div>
+    </div>
+
+    <ul class="checklist-list">${stepsHtml}</ul>
+
+    <div class="field-group" style="margin-top:var(--space-md)">
+      <label class="field-label" for="activeInstNotes">Session Notes &amp; Cutoff / Workaround Details (${escapeHtml(inst.name)})</label>
+      <textarea
+        class="textarea-control"
+        id="activeInstNotes"
+        placeholder="Record statement ending digits, cutoff date, partner bank name tested, or upload cadence..."
+        oninput="updateActiveInstitutionField('notes', this.value)"
+      >${escapeHtml(inst.notes || ``)}</textarea>
+    </div>
+  `;
+}
+
+function renderDeliverables() {
+  const previewEl = document.getElementById(`serviceCardVisualPreview`);
+  const htmlOut = document.getElementById(`serviceCardHtmlOutput`);
+  const sowOut = document.getElementById(`sowNotesOutput`);
+
+  const clientDisplay = appState.clientCompany || appState.clientName || `[Client Business Name]`;
+  const instCount = appState.institutions.length;
+
+  if (previewEl) {
+    previewEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-sm)">
+        <div>
+          <span class="mono-label" style="color:var(--primary-bright)">SESSION 2 ADD-ON &bull; POST-COA IMPORT</span>
+          <h3 style="margin:4px 0 0;font-size:1.15rem;color:var(--on-surface)">Live Bank &amp; Platform Feed Walkthrough</h3>
+        </div>
+        <span class="path-badge badge-qb">ProAdvisor Live Session</span>
+      </div>
+      <p style="margin:0 0 var(--space-sm);font-size:0.9rem;color:var(--on-surface-variant)">
+        Hands-on screen-share session immediately following your Chart of Accounts import to connect bank OAuth feeds, isolate payment clearing accounts (1040–1048 + 6150 fees), resolve unsupported fintech connections, enable full bank descriptions, and lock Rules 1A–4B prior to Auto-post.
+      </p>
+      <ul style="margin:0;padding-left:1.25rem;font-size:0.85rem;color:var(--text-muted);display:grid;gap:4px">
+        <li><strong>Direct OAuth &amp; Treasury Sync:</strong> Chase, BofA, Wells Fargo, Capital One, Mercury, Relay, Ramp, Brex</li>
+        <li><strong>Gateway Clearing Guardrails:</strong> Stripe, Square, Shopify, Amazon FBA, PayPal/Venmo &rarr; Rule 1A Transfers</li>
+        <li><strong>3-Path Workaround Protocol:</strong> Partner-bank charter lookup, in-app connector check, &amp; .QBO/.CSV SOP</li>
+      </ul>
+    `;
+  }
+
+  if (htmlOut) {
+    htmlOut.value = `<div style="background:#0b292f;border:1px solid #1e4e57;border-radius:12px;padding:22px 24px;color:#f0f7f8;font-family:'Schibsted Grotesk',sans-serif;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#5eead4;">Session 2 Add-On &bull; Post-COA Import</span>
+    <span style="background:rgba(44,160,28,0.18);border:1px solid rgba(44,160,28,0.55);color:#5eead4;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">Live Walkthrough</span>
+  </div>
+  <h3 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#f0f7f8;">Bank, Gateway &amp; Platform Feed Walkthrough</h3>
+  <p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#a7c5ca;">
+    Guided live screen-share session after your custom Chart of Accounts is imported into QuickBooks Online. We connect every operating bank and treasury vault, isolate payment gateways into dedicated clearing accounts (1040&ndash;1048 + 6150 Fees), execute our 3-path workaround for unsupported neobanks or credit unions, enable full raw bank descriptions, and validate Bank Rules 1A&ndash;4B with Auto-post held off until tie-out.
+  </p>
+  <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:#94b8be;">
+    <li><strong style="color:#f0f7f8;">Direct OAuth &amp; Fintech Sync:</strong> Traditional banks (1010/1015/2020) and Mercury, Relay, Ramp, Brex (1055/2025).</li>
+    <li><strong style="color:#f0f7f8;">Clearing Substitute Architecture:</strong> Stripe, Square, Shopify, Amazon FBA, PayPal/Venmo, and Bill.com matched via Rule 1A Transfers.</li>
+    <li><strong style="color:#f0f7f8;">Unsupported Bank Fallback SOP:</strong> Partner-bank charter lookup, in-app connector audit, and .QBO/.QFX/.CSV upload cadence.</li>
+  </ul>
+</div>`;
+  }
+
+  if (sowOut) {
+    const lines = [
+      `SESSION 2 ADD-ON: LIVE BANK & PLATFORM FEED WALKTHROUGH`,
+      `Client: ${appState.clientName || `[Pending Client Name]`} | Entity: ${clientDisplay}`,
+      `Source Ledger: ${appState.sourceLedger} -> Target Platform: ${appState.targetQboTier}`,
+      `Institutions in Scope (${instCount}):`,
+      ``
+    ];
+
+    if (instCount === 0) {
+      lines.push(`- [No institutions added yet — add feeds above to auto-populate SOW scope.]`);
+    } else {
+      appState.institutions.forEach((inst, idx) => {
+        const done = inst.steps.filter((s) => s.done).length;
+        const pathLabel = inst.category === `direct`
+          ? `Direct OAuth / Native Sync`
+          : inst.category === `clearing`
+            ? `Clearing Substitute Required (Pair w/ 6150 Fees & Rule 1A Transfers)`
+            : `Unsupported / Workaround (Paths a, b, c)`;
+        lines.push(`${idx + 1}. ${inst.name} — [${pathLabel}]`);
+        lines.push(`   Target GL: ${inst.glCode} (${inst.glName}) | Checklist: ${done}/${inst.steps.length} verified`);
+        if (inst.notes && inst.notes.trim()) {
+          lines.push(`   Notes: ${inst.notes.trim()}`);
+        }
+      });
+    }
+
+    lines.push(``);
+    lines.push(`Session 2 Execution Standards:`);
+    lines.push(`- "Show full bank description" enabled across all active QBO bank feed registers.`);
+    lines.push(`- Initial Bank Rules 1A-4B configured with Auto-add / Auto-post kept OFF for initial 14-30 day review.`);
+    lines.push(`- Payment gateways & marketplaces mapped strictly through 1040-1048 Clearing + 6150 Merchant Fees (never directly to 1010 Checking income).`);
+
+    sowOut.value = lines.join(`\n`);
+  }
+}
+
+function renderAll() {
+  renderKPIs();
+  renderQueue();
+  renderWalkthrough();
+  evaluateLedgerBottleneck();
+  renderDeliverables();
+  refreshIcons();
+}
+
+// ============================================================================
+// 8. CLIPBOARD & FILE EXPORTS (via notebookAppApi)
+// ============================================================================
+async function copyTextArea(areaId, btnId, defaultLabel) {
+  const area = document.getElementById(areaId);
+  const btn = document.getElementById(btnId);
+  if (!area) return;
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(area.value);
+    } else {
+      area.select();
+      document.execCommand(`copy`);
+    }
+    if (btn) {
+      btn.textContent = `Copied to clipboard`;
+      setTimeout(() => {
+        btn.innerHTML = `<i data-lucide="copy" class="btn-icon" aria-hidden="true"></i> ${defaultLabel}`;
+        refreshIcons();
+      }, 2200);
+    }
+  } catch (err) {
+    setBridgeStatus(`Clipboard permission denied — select the text box manually and press Ctrl+C / Cmd+C.`, `warning`);
+  }
+}
+
+function exportSessionPacket() {
+  const packet = {
+    sourceApp: `Universal_Hands_Session_2_Feed_Walkthrough`,
+    exportedAt: new Date().toISOString(),
+    name: appState.clientName,
+    company: appState.clientCompany,
+    software: appState.sourceLedger,
+    recommendedTier: appState.targetQboTier,
+    institutions: appState.institutions.map((i) => ({
+      name: i.name,
+      category: i.category,
+      glCode: i.glCode,
+      pairedAccount: i.pairedAccount,
+      verifiedSteps: i.steps.filter((s) => s.done).length,
+      totalSteps: i.steps.length,
+      notes: i.notes
+    }))
+  };
+
+  const slug = (appState.clientCompany || appState.clientName || `client`).toLowerCase().replace(/[^a-z0-9]+/g, `_`);
+  const content = JSON.stringify(packet, null, 2);
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+    window.notebookAppApi.triggerFileDownload({
+      content: content,
+      contentType: `text/plain`,
+      encoding: `UTF-8`,
+      filename: `uh_session2_${slug}.json`
+    });
+    setBridgeStatus(`Exported uh_session2_${slug}.json packet.`, `success`);
+  }
+}
+
+function exportWalkthroughReport() {
+  const sowOut = document.getElementById(`sowNotesOutput`);
+  const text = sowOut ? sowOut.value : ``;
+  const slug = (appState.clientCompany || appState.clientName || `client`).toLowerCase().replace(/[^a-z0-9]+/g, `_`);
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+    window.notebookAppApi.triggerFileDownload({
+      content: text,
+      contentType: `text/plain`,
+      encoding: `UTF-8`,
+      filename: `session2_walkthrough_${slug}.txt`
+    });
+    setBridgeStatus(`Downloaded session2_walkthrough_${slug}.txt summary.`, `success`);
+  }
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === `function`) {
+    window.lucide.createIcons();
+  }
+}
+
+// ============================================================================
+// 9. INITIALIZATION & SHIM LIFECYCLE
+// ============================================================================
+document.addEventListener(`click`, function (ev) {
+  const wrap = document.querySelector(`.search-wrap`);
+  const listEl = document.getElementById(`suggestionsList`);
+  if (wrap && listEl && !wrap.contains(ev.target)) {
+    listEl.classList.remove(`is-open`);
+  }
+});
+
+async function initApp() {
+  // 1. Restore saved state from host shim
+  let restored = null;
+  if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+    try {
+      restored = await window.notebookAppApi.getAppState();
+    } catch (err) {
+      restored = null;
+    }
+  }
+
+  if (restored && typeof restored === `object`) {
+    appState = {
+      clientName: restored.clientName || ``,
+      clientCompany: restored.clientCompany || ``,
+      sourceLedger: restored.sourceLedger || `QuickBooks Online (Migration / Cleanup)`,
+      targetQboTier: restored.targetQboTier || `QBO Plus`,
+      activeInstUid: restored.activeInstUid || null,
+      institutions: Array.isArray(restored.institutions) ? restored.institutions : []
+    };
+  }
+
+  syncClientInputsFromState();
+
+  // 2. URL parameter check (?uh_client= / ?data= / ?client=) takes priority if supplied
+  const urlResult = tryReadUrlParams();
+  if (urlResult && urlResult.packet) {
+    await applyEcosystemPacket(urlResult.packet, urlResult.label);
+  } else {
+    renderAll();
+    if (appState.institutions.length > 0) {
+      setBridgeStatus(`Restored Session 2 workspace (${appState.institutions.length} institution${appState.institutions.length === 1 ? `` : `s`}).`, `success`);
+    }
+  }
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+initApp();
+</script>
+</body>
+</html>
