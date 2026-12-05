@@ -1,0 +1,494 @@
+// ============================================================================
+// 1. UNIVERSAL HANDS, LLC — IBO OPERATIONS CONFIGURATION
+// ============================================================================
+const SHEET_ID = '1G3u8fhvpd4h8qZmdMkmD2zT6MNl6SS4MQeN65YxHaBo';
+const CONTRACT_TEMPLATE_ID = '1JesvvT4-0HyVGLFhx42heeCPRXSPPd7o3ymhF0u8eOY'; // <-- Paste your Google Doc template ID
+const CONTRACTS_FOLDER_ID = '1EJVp4_2d9VgR7N07YUZyty8IUhgJBVQY';
+const ADMIN_EMAIL = 'uni.hands.llc@gmail.com';
+const ADMIN_PASSCODE = 'JG4197!'; // Must match the passcode entered in ADMIN CONSOLE
+
+// ============================================================================
+// 2. SPAM, BLOCKLIST & RATE-LIMIT PROTECTION CONTROLS
+// ============================================================================
+const RESTRICTIONS = {
+  ENABLE_RESTRICTIONS: true,
+  MAX_SUBMISSIONS_PER_EMAIL: 2,     // Allows 1 initial registration + 1 ID 74716 confirmation per email
+  REPEAT_COOLDOWN_HOURS: 24,        // Rolling 24-hour window for submission caps (set to 0 for lifetime cap)
+  MAX_SUBMISSIONS_PER_DOMAIN: 5,    // Max submissions from the same custom/corporate domain in window
+  BLOCK_FREE_WEBMAIL: false,        // Keep false so recruits with Gmail/Yahoo/Outlook can apply
+  FREE_WEBMAIL_DOMAINS: [
+    'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',
+    'aol.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com'
+  ],
+  EXEMPT_TEST_EMAILS: [
+    'uni.hands.llc@gmail.com',
+    'jgray@universalhands.com',
+    'covenantfinance@universalhands.com'
+  ]
+};
+
+// ============================================================================
+// 3. MAIN WEB APP ENDPOINT (Arise.html & ADMIN CONSOLE)
+// ============================================================================
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const sheet = ss.getSheetByName('Leads');
+    const now = new Date();
+
+    // Ensure "Blocked Emails" tab exists in the spreadsheet
+    const blockSheet = getOrCreateBlockSheet_(ss);
+
+    // ------------------------------------------------------------------------
+    // PUBLIC LEAD ACTIONS: Enforce Spam, Blocklist & Rate-Limit Protection
+    // ------------------------------------------------------------------------
+    if (data.action === 'register_lead' || data.action === 'confirm_74716') {
+      const guardResult = checkSubmissionRestrictions_(ss, sheet, blockSheet, data);
+      if (!guardResult.allowed) {
+        logBlockedAttempt_(ss, data, guardResult.reason);
+        return jsonOut({ status: 'blocked', message: guardResult.publicMessage });
+      }
+    }
+
+    // 1. New Recruit Registration from Arise.html ("Register with Us")
+    if (data.action === 'register_lead') {
+      sheet.appendRow([
+        now,
+        data.fullName,
+        data.email,
+        data.phone,
+        data.state,
+        'Clicked Arise Link (74716)', // Col F: Arise Status
+        'Not Sent',                    // Col G: Contract Status
+        ''                             // Col H: Contract Link
+      ]);
+
+      MailApp.sendEmail(
+        ADMIN_EMAIL,
+        `New Arise Lead: ${data.fullName}`,
+        `${data.fullName} (${data.state}) started Arise registration under ID 74716.\nEmail: ${data.email}\nPhone: ${data.phone}`
+      );
+      return jsonOut({ status: 'success' });
+    }
+
+    // 2. Agent Confirms Service Partner ID 74716 ("Confirm ID 74716")
+    if (data.action === 'confirm_74716') {
+      const rows = sheet.getDataRange().getValues();
+      let found = false;
+
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][2]).trim().toLowerCase() === String(data.email).trim().toLowerCase()) {
+          sheet.getRange(i + 1, 6).setValue('Requested 74716 in Arise');
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        sheet.appendRow([
+          now,
+          'Unlisted',
+          data.email,
+          '',
+          '',
+          'Requested 74716 in Arise',
+          'Not Sent',
+          ''
+        ]);
+      }
+
+      MailApp.sendEmail(
+        ADMIN_EMAIL,
+        `Action Required: Approve ${data.email} in Arise`,
+        `Agent confirmed entering Service Partner ID 74716 in the Arise portal.\n\nLog into Arise to approve them, then open your Google Sites ADMIN CONSOLE and click "Approve & Send" to generate and email their contractor agreement.`
+      );
+      return jsonOut({ status: 'success' });
+    }
+
+    // 3. Google Sites Admin Console: Fetch All Leads
+    if (data.action === 'admin_list') {
+      if (data.passcode !== ADMIN_PASSCODE) {
+        return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
+      }
+      const rows = sheet.getDataRange().getValues();
+      const leads = [];
+      for (let i = 1; i < rows.length; i++) {
+        leads.push({
+          row: i + 1,
+          timestamp: rows[i][0],
+          fullName: rows[i][1],
+          email: rows[i][2],
+          phone: rows[i][3],
+          state: rows[i][4],
+          ariseStatus: rows[i][5],
+          contractStatus: rows[i][6],
+          contractUrl: rows[i][7]
+        });
+      }
+      return jsonOut({ status: 'success', leads: leads.reverse() });
+    }
+
+    // 4. Google Sites Admin Console: Approve Recruit & Generate/Email Contractor Agreement
+    if (data.action === 'admin_approve') {
+      if (data.passcode !== ADMIN_PASSCODE) {
+        return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
+      }
+      const result = generateAndSendContract(sheet, Number(data.row));
+      return jsonOut(result);
+    }
+
+    // 5. Public AI Recruiting & Onboarding Concierge (Arise.html)
+    if (data.action === 'ask_agent') {
+      const answer = askUniversalHandsAgent_(data.question || '', data.history || []);
+      return jsonOut({ status: 'success', reply: answer });
+    }
+
+    return jsonOut({ status: 'error', message: 'Unknown action' });
+  } catch (err) {
+    return jsonOut({ status: 'error', message: err.toString() });
+  }
+}
+
+// ============================================================================
+// 4. RESTRICTION, BLOCKLIST & RATE-LIMIT ENGINE
+// ============================================================================
+function getOrCreateBlockSheet_(ss) {
+  let blockSheet = ss.getSheetByName('Blocked Emails');
+  if (!blockSheet) {
+    blockSheet = ss.insertSheet('Blocked Emails');
+    blockSheet.getRange('A1:C1').setValues([['Blocked Email or @Domain', 'Reason / Notes', 'Date Added']]);
+    blockSheet.getRange('A1:C1').setFontWeight('bold');
+  }
+  return blockSheet;
+}
+
+function logBlockedAttempt_(ss, data, reason) {
+  let logSheet = ss.getSheetByName('Blocked Attempts Log');
+  if (!logSheet) {
+    logSheet = ss.insertSheet('Blocked Attempts Log');
+    logSheet.getRange('A1:E1').setValues([['Timestamp', 'Action', 'Email', 'Full Name', 'Block Reason']]);
+    logSheet.getRange('A1:E1').setFontWeight('bold');
+  }
+  logSheet.appendRow([
+    new Date(),
+    data.action || 'unknown',
+    data.email || '',
+    data.fullName || '',
+    reason
+  ]);
+}
+
+function checkSubmissionRestrictions_(ss, leadsSheet, blockSheet, data) {
+  if (!RESTRICTIONS.ENABLE_RESTRICTIONS) {
+    return { allowed: true };
+  }
+
+  const normalizedEmail = String(data.email || '').trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    return {
+      allowed: false,
+      reason: 'INVALID_EMAIL_FORMAT',
+      publicMessage: 'Please enter a valid email address.'
+    };
+  }
+
+  const emailDomain = normalizedEmail.split('@')[1];
+
+  // Exempt designated internal / test email addresses
+  const isExemptTester = RESTRICTIONS.EXEMPT_TEST_EMAILS
+    .map(addr => String(addr).trim().toLowerCase())
+    .includes(normalizedEmail);
+
+  if (isExemptTester) {
+    return { allowed: true };
+  }
+
+  // A. Check "Blocked Emails" spreadsheet tab (supports exact email OR "@domain.com")
+  const blockLastRow = blockSheet.getLastRow();
+  if (blockLastRow >= 2) {
+    const blockedEntries = blockSheet.getRange(2, 1, blockLastRow - 1, 1)
+      .getValues()
+      .flat()
+      .map(v => String(v).trim().toLowerCase())
+      .filter(Boolean);
+
+    const isManuallyBlocked = blockedEntries.some(entry =>
+      entry.startsWith('@') ? normalizedEmail.endsWith(entry) : normalizedEmail === entry
+    );
+
+    if (isManuallyBlocked) {
+      return {
+        allowed: false,
+        reason: 'BLOCKED_LIST_MATCH',
+        publicMessage: 'This email address or domain is restricted from submitting requests.'
+      };
+    }
+  }
+
+  // B. Optional Free Webmail Block
+  const isFreeWebmail = RESTRICTIONS.FREE_WEBMAIL_DOMAINS.includes(emailDomain);
+  if (RESTRICTIONS.BLOCK_FREE_WEBMAIL && isFreeWebmail) {
+    return {
+      allowed: false,
+      reason: 'FREE_WEBMAIL_BLOCKED',
+      publicMessage: 'Please use a non-free email provider to register.'
+    };
+  }
+
+  // C. Per-Email & Per-Domain Rate-Limit Check across existing Leads rows
+  const leadsLastRow = leadsSheet.getLastRow();
+  if (leadsLastRow >= 2) {
+    const priorData = leadsSheet.getRange(2, 1, leadsLastRow - 1, 3).getValues();
+    const nowMs = Date.now();
+    const cooldownMs = RESTRICTIONS.REPEAT_COOLDOWN_HOURS * 3600000;
+
+    let priorEmailCount = 0;
+    let priorDomainCount = 0;
+
+    for (let r = 0; r < priorData.length; r++) {
+      const rowTimestamp = priorData[r][0];
+      const rowEmail = String(priorData[r][2] || '').trim().toLowerCase();
+      if (!rowEmail) continue;
+
+      const rowDomain = rowEmail.includes('@') ? rowEmail.split('@')[1] : '';
+      const rowTimeMs = rowTimestamp instanceof Date ? rowTimestamp.getTime() : 0;
+      const withinCooldown = (cooldownMs === 0) || (rowTimeMs > 0 && (nowMs - rowTimeMs) < cooldownMs);
+
+      if (rowEmail === normalizedEmail && withinCooldown) {
+        priorEmailCount++;
+      }
+      if (!isFreeWebmail && emailDomain !== '' && rowDomain === emailDomain && withinCooldown) {
+        priorDomainCount++;
+      }
+    }
+
+    if (priorEmailCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL) {
+      return {
+        allowed: false,
+        reason: `MAX_SUBMISSIONS_PER_EMAIL (${RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL})`,
+        publicMessage: 'You have already submitted a registration recently. Please check your email or contact support.'
+      };
+    }
+
+    if (!isFreeWebmail && priorDomainCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN) {
+      return {
+        allowed: false,
+        reason: `MAX_SUBMISSIONS_PER_DOMAIN (@${emailDomain} cap ${RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN})`,
+        publicMessage: 'Submission limit reached for this email domain. Please try again later.'
+      };
+    }
+  }
+
+  return { allowed: true };
+}
+
+// ============================================================================
+// 5. CONTRACT GENERATION & BRANDED DELIVERY (UNIVERSAL HANDS COSMIC THEME)
+// ============================================================================
+function generateAndSendContract(sheet, row) {
+  const fullName = String(sheet.getRange(row, 2).getValue() || '').trim();
+  const email = String(sheet.getRange(row, 3).getValue() || '').trim();
+  if (!email || !email.includes('@')) {
+    return { status: 'error', message: `Row ${row} is missing a valid email address.` };
+  }
+
+  const state = sheet.getRange(row, 5).getValue() || 'N/A';
+  const dateStr = new Date().toLocaleDateString();
+
+  const template = DriveApp.getFileById(CONTRACT_TEMPLATE_ID);
+  const folder = DriveApp.getFolderById(CONTRACTS_FOLDER_ID);
+  const copy = template.makeCopy(`${fullName} - Universal Hands LLC Agreement`, folder);
+
+  const doc = DocumentApp.openById(copy.getId());
+  const body = doc.getBody();
+
+  // Replace template placeholders (in both body and header table)
+  body.replaceText('{{FULL_NAME}}', fullName);
+  body.replaceText('{{EMAIL}}', email);
+  body.replaceText('{{STATE}}', state);
+  body.replaceText('{{DATE}}', dateStr);
+
+  body.setMarginTop(42);
+  body.setMarginBottom(42);
+  body.setMarginLeft(54);
+  body.setMarginRight(54);
+
+  const paragraphs = body.getParagraphs();
+  paragraphs.forEach((p) => {
+    const txt = p.getText().trim();
+    if (!txt) return;
+
+    p.setFontFamily('Inter');
+    if (/^\d+\.\s+[A-Z\s&]+$/.test(txt) || txt.startsWith('IN WITNESS WHEREOF')) {
+      p.setFontSize(11);
+      p.setBold(true);
+      p.setForegroundColor('#4C1D95');
+      p.setKeepWithNext(true);
+    } else if (txt.startsWith('UNIVERSAL HANDS, LLC (Service Partner') || txt.startsWith('INDEPENDENT CONTRACTOR:')) {
+      p.setFontSize(10);
+      p.setBold(true);
+      p.setForegroundColor('#1F1D36');
+      p.setKeepWithNext(true);
+    } else {
+      p.setFontSize(10);
+      p.setBold(false);
+      p.setForegroundColor('#1E293B');
+      p.setLineSpacing(1.22);
+    }
+  });
+
+  doc.saveAndClose();
+
+  const pdfBlob = copy.getAs(MimeType.PDF);
+  const docUrl = copy.getUrl();
+
+  sheet.getRange(row, 6).setValue('Approved');
+  sheet.getRange(row, 7).setValue('Sent for Signature');
+  sheet.getRange(row, 8).setValue(docUrl);
+
+  const plainBody =
+    `Hello ${fullName},\n\n` +
+    `Welcome to Universal Hands, LLC (Arise Service Partner ID: 74716)! Your registration under Service Partner ID 74716 has been approved.\n\n` +
+    `Please review, sign, and return the attached Independent Contractor Agreement (PDF) to complete your onboarding.\n\n` +
+    `Contractor Details on File:\n` +
+    `• Name: ${fullName}\n` +
+    `• Email: ${email}\n` +
+    `• State: ${state}\n` +
+    `• Effective Date: ${dateStr}\n\n` +
+    `Best regards,\n` +
+    `Universal Hands, LLC — Virtual Call Center Operations\n` +
+    `"Bringing convenience to you since 2004"`;
+
+  const htmlBody = `
+    <div style="background-color: #141224; padding: 28px 14px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #E2E8F0;">
+      <div style="max-width: 620px; margin: 0 auto; background-color: #1F1D36; border-radius: 14px; overflow: hidden; border: 1px solid #3F3663;">
+        <div style="background-color: #1F1D36; padding: 26px 28px 22px 28px; border-bottom: 1px solid #3F3663;">
+          <span style="display: inline-block; background-color: #3B2F63; border: 1px solid #7C6BB0; color: #DDD6FE; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;">
+            UNIVERSAL HANDS, LLC &bull; ARISE ID 74716
+          </span>
+          <h1 style="margin: 0; color: #FFFFFF; font-size: 24px; font-weight: 800; line-height: 1.25;">
+            Independent Contractor Agreement
+          </h1>
+        </div>
+        <div style="padding: 26px 28px;">
+          <p style="margin: 0 0 16px 0; font-size: 16px; color: #FFFFFF;">Hello <strong>${fullName}</strong>,</p>
+          <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.65; color: #CBD5E1;">
+            Welcome to <strong style="color: #FFFFFF;">Universal Hands, LLC</strong>! Your request to partner under <strong style="color: #C4B5FD;">Arise Service Partner ID 74716</strong> has been approved.
+          </p>
+          <div style="background-color: #252242; border: 1px solid #7C6BB0; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px;">
+            <p style="margin: 0 0 10px 0; color: #DDD6FE; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;">
+              Agreement Summary &amp; Next Steps
+            </p>
+            <table role="presentation" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+              <tr>
+                <td style="padding: 6px 0; color: #94A3B8; width: 36%;">Contractor Name:</td>
+                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${fullName}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #94A3B8;">State of Residence:</td>
+                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${state}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #94A3B8;">Effective Date:</td>
+                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${dateStr}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #94A3B8;">Attachment:</td>
+                <td style="padding: 6px 0; color: #C4B5FD; font-weight: 600;">${fullName} - Universal Hands LLC Agreement.pdf</td>
+              </tr>
+            </table>
+          </div>
+          <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.6; color: #CBD5E1;">
+            Please download the attached PDF agreement, sign and date the Independent Contractor section, and reply to this email with your signed copy so we can finalize your portal onboarding.
+          </p>
+          <hr style="border: none; border-top: 1px solid #3F3663; margin: 20px 0;" />
+          <div style="font-size: 14px; font-weight: 700; color: #FFFFFF;">Universal Hands, LLC</div>
+          <div style="font-size: 12px; color: #C4B5FD; margin-top: 2px;">Virtual Call Center Division &bull; Arise Service Partner ID 74716</div>
+          <div style="font-size: 11px; color: #94A3B8; margin-top: 4px;">&ldquo;Bringing convenience to you since 2004&rdquo;</div>
+        </div>
+      </div>
+    </div>`;
+
+  MailApp.sendEmail({
+    to: email,
+    subject: 'Universal Hands, LLC — Independent Contractor Agreement (Arise ID 74716)',
+    body: plainBody,
+    htmlBody: htmlBody,
+    name: 'Universal Hands, LLC',
+    attachments: [pdfBlob]
+  });
+
+  return { status: 'success', contractUrl: docUrl };
+}
+
+// ============================================================================
+// 6. AI RECRUITING & ONBOARDING CONCIERGE (Arise.html)
+// ============================================================================
+function askUniversalHandsAgent_(question, history) {
+  const systemPrompt = `You are the Virtual Recruiting & Onboarding Assistant for Universal Hands, LLC (Est. 2004), an Independent Business Owner (IBO) partnering with Arise Virtual Solutions (Service Partner ID: 74716).
+Keep answers concise (2-4 sentences), helpful, and accurate:
+- Opportunity: Independent 1099 remote customer support, tech support, and sales roles for Fortune 500 brands; contractors choose their own client programs and self-selected work blocks.
+- Service Partner ID: 74716 (Universal Hands, LLC).
+- How to Join: 1) Click "Register with Us" on this page to log your contact details, 2) Register on the Arise Portal and enter Service Partner ID 74716, 3) Click "Confirm ID 74716" on this page so Universal Hands, LLC can approve your request and email your Independent Contractor Agreement.
+- Equipment Requirements: Windows PC/laptop (Windows 10/11; Mac/Chromebook generally not supported for most Arise client programs), hardwired Ethernet internet connection (no Wi-Fi during servicing), and a wired USB headset with microphone.
+- State Eligibility: Arise operates in most U.S. states, excluding California, Connecticut, Maryland, Massachusetts, New York, Oregon, and Wisconsin.
+- Never invent specific hourly pay rates (rates vary by client program selected inside Arise).`;
+
+  const contents = [];
+  (history || []).slice(-6).forEach(turn => {
+    if (turn.role && turn.text) {
+      contents.push({
+        role: turn.role === 'model' ? 'model' : 'user',
+        parts: [{ text: String(turn.text).slice(0, 600) }]
+      });
+    }
+  });
+  contents.push({ role: 'user', parts: [{ text: String(question).slice(0, 600) }] });
+
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey.trim();
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: contents,
+      generationConfig: { temperature: 0.4, maxOutputTokens: 260 }
+    }),
+    muteHttpExceptions: true
+  });
+
+  let json;
+  try {
+    json = JSON.parse(res.getContentText());
+  } catch (error) {
+    Logger.log('Gemini API returned invalid JSON (' + res.getResponseCode() + '): ' + error);
+    return 'I had trouble reaching the server just now. Please try again or click "Register with Us" below to connect with our team.';
+  }
+  if (res.getResponseCode() !== 200 || !json.candidates || !json.candidates.length ||
+      !json.candidates[0].content || !json.candidates[0].content.parts || !json.candidates[0].content.parts.length ||
+      !json.candidates[0].content.parts[0].text) {
+    return 'I had trouble reaching the server just now. Please try again or click "Register with Us" below to connect with our team.';
+  }
+  return json.candidates[0].content.parts[0].text;
+}
+// ============================================================================
+// 7. SETUP & TEST HELPERS + JSON RESPONSE
+// ============================================================================
+function setupRestrictionTabs() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  getOrCreateBlockSheet_(ss);
+  Logger.log('Blocked Emails tab verified and ready.');
+}
+
+function testContractSetup() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = ss.getSheetByName('Leads');
+  Logger.log(generateAndSendContract(sheet, 2));
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
