@@ -4,16 +4,18 @@
 const SHEET_ID = '1G3u8fhvpd4h8qZmdMkmD2zT6MNl6SS4MQeN65YxHaBo';
 const CONTRACT_TEMPLATE_ID = '1JesvvT4-0HyVGLFhx42heeCPRXSPPd7o3ymhF0u8eOY'; // <-- Paste your Google Doc template ID
 const CONTRACTS_FOLDER_ID = '1EJVp4_2d9VgR7N07YUZyty8IUhgJBVQY';
+const SIGN_PAGE_URL = 'https://www.universalhands.com/sign.html';   // <-- Your GitHub Pages sign.html URL
+const ARISE_PAGE_URL = 'https://www.universalhands.com/Arise.html'; // <-- Or https://<username>.github.io/<repo>/Arise.html
 const ADMIN_EMAIL = 'uni.hands.llc@gmail.com';
-const ADMIN_PASSCODE = 'JG4197!'; // Must match the passcode entered in ADMIN CONSOLE
+const ADMIN_PASSCODE = 'JG4197!';
 
 // ============================================================================
 // 2. SPAM, BLOCKLIST & RATE-LIMIT PROTECTION CONTROLS
 // ============================================================================
 const RESTRICTIONS = {
   ENABLE_RESTRICTIONS: true,
-  MAX_SUBMISSIONS_PER_EMAIL: 2,     // Allows 1 initial registration + 1 ID 74716 confirmation per email
-  REPEAT_COOLDOWN_HOURS: 24,        // Rolling 24-hour window for submission caps (set to 0 for lifetime cap)
+  MAX_SUBMISSIONS_PER_EMAIL: 2,     // Allows 1 registration + 1 certification confirmation or inquiry per window
+  REPEAT_COOLDOWN_HOURS: 24,        // Rolling 24-hour window (set to 0 for lifetime cap)
   MAX_SUBMISSIONS_PER_DOMAIN: 5,    // Max submissions from the same custom/corporate domain in window
   BLOCK_FREE_WEBMAIL: false,        // Keep false so recruits with Gmail/Yahoo/Outlook can apply
   FREE_WEBMAIL_DOMAINS: [
@@ -28,7 +30,7 @@ const RESTRICTIONS = {
 };
 
 // ============================================================================
-// 3. MAIN WEB APP ENDPOINT (Arise.html & ADMIN CONSOLE)
+// 3. MAIN WEB APP ENDPOINT (Arise.html, sign.html & ADMIN CONSOLE)
 // ============================================================================
 function doPost(e) {
   try {
@@ -36,14 +38,16 @@ function doPost(e) {
     const ss = SpreadsheetApp.openById(SHEET_ID);
     const sheet = ss.getSheetByName('Leads');
     const now = new Date();
-
-    // Ensure "Blocked Emails" tab exists in the spreadsheet
     const blockSheet = getOrCreateBlockSheet_(ss);
 
     // ------------------------------------------------------------------------
-    // PUBLIC LEAD ACTIONS: Enforce Spam, Blocklist & Rate-Limit Protection
+    // PUBLIC ACTIONS: Enforce Spam, Blocklist & Rate-Limit Protection
     // ------------------------------------------------------------------------
-    if (data.action === 'register_lead' || data.action === 'confirm_74716') {
+    if (
+      data.action === 'register_lead' ||
+      data.action === 'confirm_74716' ||
+      data.action === 'general_inquiry'
+    ) {
       const guardResult = checkSubmissionRestrictions_(ss, sheet, blockSheet, data);
       if (!guardResult.allowed) {
         logBlockedAttempt_(ss, data, guardResult.reason);
@@ -59,54 +63,100 @@ function doPost(e) {
         data.email,
         data.phone,
         data.state,
-        'Clicked Arise Link (74716)', // Col F: Arise Status
-        'Not Sent',                    // Col G: Contract Status
-        ''                             // Col H: Contract Link
+        'Started Arise Registration', // Col F: Arise Status
+        'Not Sent',                   // Col G: Contract Status
+        ''                            // Col H: Contract Link
       ]);
 
       MailApp.sendEmail(
         ADMIN_EMAIL,
         `New Arise Lead: ${data.fullName}`,
-        `${data.fullName} (${data.state}) started Arise registration under ID 74716.\nEmail: ${data.email}\nPhone: ${data.phone}`
+        `${data.fullName} (${data.state}) started Arise registration under Universal Hands, LLC.\nEmail: ${data.email}\nPhone: ${data.phone}`
       );
       return jsonOut({ status: 'success' });
     }
 
-    // 2. Agent Confirms Service Partner ID 74716 ("Confirm ID 74716")
+    // 1B. Alternate Contact Method: General Inquiry / Question from Arise.html
+    if (data.action === 'general_inquiry') {
+      let inquiryTab = ss.getSheetByName('Inquiries');
+      if (!inquiryTab) {
+        inquiryTab = ss.insertSheet('Inquiries');
+        inquiryTab.getRange('A1:F1').setValues([['Timestamp', 'Name', 'Email', 'Phone', 'Topic', 'Message']]).setFontWeight('bold');
+      }
+      inquiryTab.appendRow([
+        now,
+        data.fullName,
+        data.email,
+        data.phone || 'Not provided',
+        data.topic || 'General Question',
+        data.message
+      ]);
+
+      MailApp.sendEmail({
+        to: ADMIN_EMAIL,
+        replyTo: data.email,
+        subject: `Universal Hands Inquiry: ${data.topic || 'General'} — ${data.fullName}`,
+        body:
+          `New direct message from Arise.html:\n\n` +
+          `Name: ${data.fullName}\n` +
+          `Email: ${data.email}\n` +
+          `Phone: ${data.phone || 'Not provided'}\n` +
+          `Topic: ${data.topic || 'General Question'}\n\n` +
+          `Message:\n${data.message}`
+      });
+      return jsonOut({ status: 'success' });
+    }
+
+    // 2. Agent Confirms Client Certification Using Issued Single-Use Access Code
     if (data.action === 'confirm_74716') {
+      const inputEmail = String(data.email || '').trim().toLowerCase();
+      const inputCode = String(data.certCode || '').trim().toUpperCase();
+
+      if (!inputCode) {
+        return jsonOut({
+          status: 'error',
+          message: 'A Certification Access Code from Universal Hands, LLC is required.'
+        });
+      }
+
       const rows = sheet.getDataRange().getValues();
-      let found = false;
+      let matchedRow = -1;
 
       for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][2]).trim().toLowerCase() === String(data.email).trim().toLowerCase()) {
-          sheet.getRange(i + 1, 6).setValue('Requested 74716 in Arise');
-          found = true;
+        const rowEmail = String(rows[i][2] || '').trim().toLowerCase();
+        const savedCode = String(rows[i][17] || '').trim().toUpperCase(); // Col R (index 17)
+        if (
+          rowEmail === inputEmail &&
+          savedCode !== '' &&
+          !savedCode.includes('(USED)') &&
+          savedCode === inputCode
+        ) {
+          matchedRow = i + 1;
           break;
         }
       }
 
-      if (!found) {
-        sheet.appendRow([
-          now,
-          'Unlisted',
-          data.email,
-          '',
-          '',
-          'Requested 74716 in Arise',
-          'Not Sent',
-          ''
-        ]);
+      if (matchedRow === -1) {
+        logBlockedAttempt_(ss, data, 'INVALID_OR_USED_CERT_CODE');
+        return jsonOut({
+          status: 'error',
+          message: 'Invalid, expired, or already-used Certification Access Code. Please use the active code emailed to you after passing certification.'
+        });
       }
+
+      // Mark status verified and expire code after single use
+      sheet.getRange(matchedRow, 6).setValue('Certification Verified (Ready for SOW)');
+      sheet.getRange(matchedRow, 18).setValue(inputCode + ' (USED)');
 
       MailApp.sendEmail(
         ADMIN_EMAIL,
-        `Action Required: Approve ${data.email} in Arise`,
-        `Agent confirmed entering Service Partner ID 74716 in the Arise portal.\n\nLog into Arise to approve them, then open your Google Sites ADMIN CONSOLE and click "Approve & Send" to generate and email their contractor agreement.`
+        `Certification Confirmed: ${inputEmail} (Code ${inputCode})`,
+        `${inputEmail} verified their client certification using code ${inputCode}.\n\nOpen your Google Sites ADMIN CONSOLE and click "Build SOW Contract" to generate and send their Independent Contractor Agreement & Schedule A.`
       );
       return jsonOut({ status: 'success' });
     }
 
-    // 3. Google Sites Admin Console: Fetch All Leads
+    // 3. Google Sites Admin Console: Fetch All Leads + Client SOW Presets
     if (data.action === 'admin_list') {
       if (data.passcode !== ADMIN_PASSCODE) {
         return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
@@ -123,25 +173,223 @@ function doPost(e) {
           state: rows[i][4],
           ariseStatus: rows[i][5],
           contractStatus: rows[i][6],
-          contractUrl: rows[i][7]
+          contractUrl: rows[i][7],
+          clientName: rows[i][8] || '',
+          sowStartDate: rows[i][9] || '',
+          sowEndDate: rows[i][10] || '',
+          grossRate: rows[i][11] || '',
+          serviceFee: rows[i][12] || '',
+          netPayRate: rows[i][13] || '',
+          minHours: rows[i][14] || '',
+          clientRequirements: rows[i][15] || '',
+          specialTerms: rows[i][16] || '',
+          certCode: rows[i][17] || ''
         });
       }
-      return jsonOut({ status: 'success', leads: leads.reverse() });
+
+      const presets = getClientPresets_(ss);
+      return jsonOut({ status: 'success', leads: leads.reverse(), presets: presets });
     }
 
-    // 4. Google Sites Admin Console: Approve Recruit & Generate/Email Contractor Agreement
+    // 4. Google Sites Admin Console: Generate & Send Custom Client SOW Agreement (Post-Certification)
     if (data.action === 'admin_approve') {
       if (data.passcode !== ADMIN_PASSCODE) {
         return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
       }
-      const result = generateAndSendContract(sheet, Number(data.row));
+      const result = generateAndSendContract(sheet, Number(data.row), data.sow || {});
       return jsonOut(result);
     }
 
-    // 5. Public AI Recruiting & Onboarding Concierge (Arise.html)
+    // 5. Google Sites Admin Console: Mark Returned Agreement as Signed
+    if (data.action === 'admin_mark_signed') {
+      if (data.passcode !== ADMIN_PASSCODE) {
+        return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
+      }
+      const targetRow = Number(data.row);
+      sheet.getRange(targetRow, 6).setValue('Active / Servicing');
+      sheet.getRange(targetRow, 7).setValue('Signed & Executed');
+      return jsonOut({ status: 'success' });
+    }
+
+    // 5B. Google Sites Admin Console: Generate & Email Single-Use Certification Access Code
+    if (data.action === 'admin_issue_code') {
+      if (data.passcode !== ADMIN_PASSCODE) {
+        return jsonOut({ status: 'error', message: 'Invalid admin passcode' });
+      }
+      const targetRow = Number(data.row);
+      const fullName = String(sheet.getRange(targetRow, 2).getValue() || 'Contractor').trim();
+      const email = String(sheet.getRange(targetRow, 3).getValue() || '').trim();
+      if (!email || !email.includes('@')) {
+        return jsonOut({ status: 'error', message: 'Row is missing a valid email address.' });
+      }
+
+      const certCode = 'UH-' + Math.floor(1000 + Math.random() * 9000);
+      sheet.getRange(targetRow, 6).setValue('Cert Code Issued');
+      sheet.getRange(targetRow, 18).setValue(certCode); // Col R: Cert Access Code
+
+      MailApp.sendEmail({
+        to: email,
+        subject: 'Universal Hands, LLC — Your Certification Verification Code',
+        body:
+          `Hello ${fullName},\n\n` +
+          `We have verified your client certification with Universal Hands, LLC.\n\n` +
+          `Your single-use Certification Access Code is: ${certCode}\n\n` +
+          `Next Step:\n` +
+          `Open our Arise onboarding portal directly using the link below, click "Confirm Certification", and enter your email along with code ${certCode} so we can finalize and email your Independent Contractor Agreement & Schedule A:\n` +
+          `${ARISE_PAGE_URL}\n\n` +
+          `Best regards,\n` +
+          `Universal Hands, LLC`,
+        htmlBody: `
+          <div style="background-color: #141224; padding: 28px 14px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #E2E8F0;">
+            <div style="max-width: 580px; margin: 0 auto; background-color: #1F1D36; border-radius: 14px; padding: 28px; border: 1px solid #3F3663;">
+              <span style="display: inline-block; background-color: #3B2F63; border: 1px solid #7C6BB0; color: #DDD6FE; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;">
+                UNIVERSAL HANDS, LLC
+              </span>
+              <h2 style="margin: 0 0 14px 0; color: #FFFFFF; font-size: 21px;">Your Certification Verification Code</h2>
+              <p style="margin: 0 0 16px 0; font-size: 15px; color: #CBD5E1; line-height: 1.6;">
+                Hello <strong style="color: #FFFFFF;">${fullName}</strong>,<br><br>
+                We have verified your client certification with <strong style="color: #FFFFFF;">Universal Hands, LLC</strong>. Use your single-use Certification Access Code below to request your Independent Contractor Agreement &amp; Schedule A:
+              </p>
+              <div style="background-color: #252242; border: 1px solid #8B5CF6; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 20px;">
+                <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #C4B5FD; margin-bottom: 4px;">Single-Use Access Code</div>
+                <div style="font-size: 22px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.08em;">${certCode}</div>
+              </div>
+              <div style="text-align: center; margin-bottom: 20px;">
+                <a href="${ARISE_PAGE_URL}" style="display: inline-block; background-color: #8B5CF6; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 12px 24px; border-radius: 10px;">
+                  Go to Arise Portal &amp; Confirm Certification &#8599;
+                </a>
+              </div>
+              <p style="margin: 0; font-size: 13px; color: #94A3B8; line-height: 1.5;">
+                Click the button above, select <strong style="color: #E2E8F0;">Confirm Certification</strong>, and enter your email along with code <strong style="color: #FFFFFF;">${certCode}</strong>.
+              </p>
+            </div>
+          </div>`
+      });
+
+      return jsonOut({ status: 'success', certCode: certCode });
+    }
+
+    // 6. Public AI Recruiting & Onboarding Concierge (Arise.html — Knowledge Base + Google Search)
     if (data.action === 'ask_agent') {
       const answer = askUniversalHandsAgent_(data.question || '', data.history || []);
       return jsonOut({ status: 'success', reply: answer });
+    }
+
+    // 7. GitHub E-Sign Portal (sign.html): Load Contract & Schedule A by Email + Signing Token
+    if (data.action === 'fetch_contract_for_sign') {
+      const inputEmail = String(data.email || '').trim().toLowerCase();
+      const inputToken = String(data.token || '').trim().toUpperCase();
+      const rows = sheet.getDataRange().getValues();
+
+      for (let i = 1; i < rows.length; i++) {
+        const rowEmail = String(rows[i][2] || '').trim().toLowerCase();
+        const savedToken = String(rows[i][18] || '').trim().toUpperCase(); // Col S (index 18)
+        if (rowEmail === inputEmail && savedToken !== '' && !savedToken.includes('(SIGNED)') && savedToken === inputToken) {
+          return jsonOut({
+            status: 'success',
+            contract: {
+              fullName: rows[i][1],
+              email: rows[i][2],
+              state: rows[i][4] || 'N/A',
+              clientName: rows[i][8] || 'Arise Client Program',
+              sowStartDate: rows[i][9] || '',
+              sowEndDate: rows[i][10] || '',
+              grossRate: rows[i][11] || '',
+              serviceFee: rows[i][12] || '',
+              netPayRate: rows[i][13] || '',
+              minHours: rows[i][14] || '',
+              clientRequirements: rows[i][15] || '',
+              specialTerms: rows[i][16] || ''
+            }
+          });
+        }
+      }
+      return jsonOut({ status: 'error', message: 'Invalid, expired, or already-signed Agreement Code.' });
+    }
+
+    // 8. GitHub E-Sign Portal (sign.html): Stamp Signature onto Google Doc, Export Executed PDF & Sync Sheet
+    if (data.action === 'submit_esignature') {
+      const inputEmail = String(data.email || '').trim().toLowerCase();
+      const inputToken = String(data.token || '').trim().toUpperCase();
+      const typedSignature = String(data.signatureName || '').trim();
+      const signatureDataUrl = String(data.signatureImage || '');
+      const userAgent = String(data.userAgent || 'Browser');
+
+      if (!typedSignature) {
+        return jsonOut({ status: 'error', message: 'Please type your full legal name as your electronic signature.' });
+      }
+
+      const rows = sheet.getDataRange().getValues();
+      let matchedRow = -1;
+      for (let i = 1; i < rows.length; i++) {
+        const rowEmail = String(rows[i][2] || '').trim().toLowerCase();
+        const savedToken = String(rows[i][18] || '').trim().toUpperCase();
+        if (rowEmail === inputEmail && savedToken !== '' && !savedToken.includes('(SIGNED)') && savedToken === inputToken) {
+          matchedRow = i + 1;
+          break;
+        }
+      }
+
+      if (matchedRow === -1) {
+        return jsonOut({ status: 'error', message: 'Invalid or already-executed signing code.' });
+      }
+
+      const docUrl = String(sheet.getRange(matchedRow, 8).getValue() || '');
+      const docIdMatch = docUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      if (!docIdMatch) {
+        return jsonOut({ status: 'error', message: 'Contract document link not found for this record.' });
+      }
+
+      const signedTimestamp = new Date().toUTCString();
+      const auditId = 'ESIGN-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+      const doc = DocumentApp.openById(docIdMatch[1]);
+      const body = doc.getBody();
+
+      body.replaceText('Signature: _+', `Electronic Signature: /s/ ${typedSignature}`);
+      body.replaceText('Date: _+', `Date: ${new Date().toLocaleDateString()}`);
+
+      if (signatureDataUrl.startsWith('data:image/png;base64,')) {
+        const base64Data = signatureDataUrl.split(',')[1];
+        const imgBlob = Utilities.newBlob(Utilities.base64Decode(base64Data), 'image/png', 'signature.png');
+        const imgPara = body.appendParagraph('');
+        const insertedImg = imgPara.appendInlineImage(imgBlob);
+        insertedImg.setWidth(200);
+        insertedImg.setHeight(60);
+      }
+
+      const auditPara = body.appendParagraph(
+        `\nELECTRONIC SIGNATURE AUDIT CERTIFICATE (${auditId})\n` +
+        `Signer Legal Name: ${typedSignature} | Verified Email: ${inputEmail}\n` +
+        `Executed Timestamp (UTC): ${signedTimestamp} | Signing Token: ${inputToken}\n` +
+        `Consent: Signer affirmatively consented to transact electronically under the U.S. ESIGN Act & UETA.\n` +
+        `Device/Client Info: ${userAgent.slice(0, 140)}`
+      );
+      auditPara.setFontSize(8);
+      auditPara.setForegroundColor('#475569');
+      doc.saveAndClose();
+
+      const executedFile = DriveApp.getFileById(docIdMatch[1]);
+      const executedPdf = executedFile.getAs(MimeType.PDF).setName(`${typedSignature} - EXECUTED Agreement.pdf`);
+
+      sheet.getRange(matchedRow, 6).setValue('Active / Servicing');
+      sheet.getRange(matchedRow, 7).setValue(`Signed & Executed (${auditId})`);
+      sheet.getRange(matchedRow, 19).setValue(inputToken + ' (SIGNED)');
+
+      MailApp.sendEmail({
+        to: inputEmail,
+        cc: ADMIN_EMAIL,
+        subject: `Executed Agreement Copy — Universal Hands, LLC (${auditId})`,
+        body:
+          `Hello ${typedSignature},\n\n` +
+          `Your Independent Contractor Agreement & Schedule A with Universal Hands, LLC has been electronically executed.\n\n` +
+          `Audit Certificate ID: ${auditId}\n` +
+          `Executed Timestamp: ${signedTimestamp}\n\n` +
+          `A copy of your executed PDF agreement is attached for your records.\n\n` +
+          `Best regards,\nUniversal Hands, LLC`,
+        attachments: [executedPdf]
+      });
+
+      return jsonOut({ status: 'success', auditId: auditId });
     }
 
     return jsonOut({ status: 'error', message: 'Unknown action' });
@@ -151,8 +399,41 @@ function doPost(e) {
 }
 
 // ============================================================================
-// 4. RESTRICTION, BLOCKLIST & RATE-LIMIT ENGINE
+// 4. CLIENT SOW PRESETS & RESTRICTION / BLOCKLIST ENGINE
 // ============================================================================
+function getClientPresets_(ss) {
+  const presetSheet = ss.getSheetByName('Client_Presets');
+  if (!presetSheet || presetSheet.getLastRow() < 2) {
+    return [
+      {
+        clientName: 'Standard Inbound Customer Support',
+        sowStartDate: '',
+        sowEndDate: '',
+        grossRate: '$15.00 / hr ($7.50 per 30-min interval)',
+        serviceFee: '$1.50 / hr flat (includes platform admin fee)',
+        netPayRate: '$13.50 / hr',
+        minHours: '15 hours (30 intervals) minimum per week',
+        clientRequirements: 'Windows 10/11 PC, hardwired Ethernet, wired USB noise-canceling headset, 90% QA score',
+        specialTerms: 'Bi-weekly direct deposit following invoice settlement.'
+      }
+    ];
+  }
+  const vals = presetSheet.getRange(2, 1, presetSheet.getLastRow() - 1, 9).getValues();
+  return vals
+    .filter(r => String(r[0] || '').trim() !== '')
+    .map(r => ({
+      clientName: String(r[0] || ''),
+      sowStartDate: r[1] instanceof Date ? r[1].toLocaleDateString() : String(r[1] || ''),
+      sowEndDate: r[2] instanceof Date ? r[2].toLocaleDateString() : String(r[2] || ''),
+      grossRate: String(r[3] || ''),
+      serviceFee: String(r[4] || ''),
+      netPayRate: String(r[5] || ''),
+      minHours: String(r[6] || ''),
+      clientRequirements: String(r[7] || ''),
+      specialTerms: String(r[8] || '')
+    }));
+}
+
 function getOrCreateBlockSheet_(ss) {
   let blockSheet = ss.getSheetByName('Blocked Emails');
   if (!blockSheet) {
@@ -236,19 +517,18 @@ function checkSubmissionRestrictions_(ss, leadsSheet, blockSheet, data) {
     };
   }
 
-  // C. Per-Email & Per-Domain Rate-Limit Check across existing Leads rows
-  const leadsLastRow = leadsSheet.getLastRow();
-  if (leadsLastRow >= 2) {
-    const priorData = leadsSheet.getRange(2, 1, leadsLastRow - 1, 3).getValues();
-    const nowMs = Date.now();
-    const cooldownMs = RESTRICTIONS.REPEAT_COOLDOWN_HOURS * 3600000;
+  // C. Per-Email & Per-Domain Rate-Limit Check across Leads & Inquiries
+  const nowMs = Date.now();
+  const cooldownMs = RESTRICTIONS.REPEAT_COOLDOWN_HOURS * 3600000;
+  let priorEmailCount = 0;
+  let priorDomainCount = 0;
 
-    let priorEmailCount = 0;
-    let priorDomainCount = 0;
-
-    for (let r = 0; r < priorData.length; r++) {
-      const rowTimestamp = priorData[r][0];
-      const rowEmail = String(priorData[r][2] || '').trim().toLowerCase();
+  const countMatchesInSheet = (targetSheet) => {
+    if (!targetSheet || targetSheet.getLastRow() < 2) return;
+    const rows = targetSheet.getRange(2, 1, targetSheet.getLastRow() - 1, 3).getValues();
+    for (let r = 0; r < rows.length; r++) {
+      const rowTimestamp = rows[r][0];
+      const rowEmail = String(rows[r][2] || '').trim().toLowerCase();
       if (!rowEmail) continue;
 
       const rowDomain = rowEmail.includes('@') ? rowEmail.split('@')[1] : '';
@@ -262,31 +542,34 @@ function checkSubmissionRestrictions_(ss, leadsSheet, blockSheet, data) {
         priorDomainCount++;
       }
     }
+  };
 
-    if (priorEmailCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL) {
-      return {
-        allowed: false,
-        reason: `MAX_SUBMISSIONS_PER_EMAIL (${RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL})`,
-        publicMessage: 'You have already submitted a registration recently. Please check your email or contact support.'
-      };
-    }
+  countMatchesInSheet(leadsSheet);
+  countMatchesInSheet(ss.getSheetByName('Inquiries'));
 
-    if (!isFreeWebmail && priorDomainCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN) {
-      return {
-        allowed: false,
-        reason: `MAX_SUBMISSIONS_PER_DOMAIN (@${emailDomain} cap ${RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN})`,
-        publicMessage: 'Submission limit reached for this email domain. Please try again later.'
-      };
-    }
+  if (priorEmailCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL) {
+    return {
+      allowed: false,
+      reason: `MAX_SUBMISSIONS_PER_EMAIL (${RESTRICTIONS.MAX_SUBMISSIONS_PER_EMAIL})`,
+      publicMessage: 'You have already submitted a request recently. Please check your email or contact support.'
+    };
+  }
+
+  if (!isFreeWebmail && priorDomainCount >= RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN) {
+    return {
+      allowed: false,
+      reason: `MAX_SUBMISSIONS_PER_DOMAIN (@${emailDomain} cap ${RESTRICTIONS.MAX_SUBMISSIONS_PER_DOMAIN})`,
+      publicMessage: 'Submission limit reached for this email domain. Please try again later.'
+    };
   }
 
   return { allowed: true };
 }
 
 // ============================================================================
-// 5. CONTRACT GENERATION & BRANDED DELIVERY (UNIVERSAL HANDS COSMIC THEME)
+// 5. ADJUSTABLE CONTRACT & SCHEDULE A GENERATOR (POST-CERTIFICATION)
 // ============================================================================
-function generateAndSendContract(sheet, row) {
+function generateAndSendContract(sheet, row, sowTerms) {
   const fullName = String(sheet.getRange(row, 2).getValue() || '').trim();
   const email = String(sheet.getRange(row, 3).getValue() || '').trim();
   if (!email || !email.includes('@')) {
@@ -296,18 +579,36 @@ function generateAndSendContract(sheet, row) {
   const state = sheet.getRange(row, 5).getValue() || 'N/A';
   const dateStr = new Date().toLocaleDateString();
 
+  const clientName = String(sowTerms.clientName || 'Arise Client Program').trim();
+  const sowStartDate = String(sowTerms.sowStartDate || dateStr).trim();
+  const sowEndDate = String(sowTerms.sowEndDate || 'Per Client SOW').trim();
+  const grossRate = String(sowTerms.grossRate || 'Per Client Opportunity Announcement').trim();
+  const serviceFee = String(sowTerms.serviceFee || 'Per Schedule A').trim();
+  const netPayRate = String(sowTerms.netPayRate || 'Per Schedule A').trim();
+  const minHours = String(sowTerms.minHours || '15 hours (30 intervals) per week').trim();
+  const clientRequirements = String(sowTerms.clientRequirements || 'Windows 10/11 PC, hardwired Ethernet, wired USB headset').trim();
+  const specialTerms = String(sowTerms.specialTerms || 'Standard bi-weekly settlement following Arise invoice disbursement.').trim();
+
   const template = DriveApp.getFileById(CONTRACT_TEMPLATE_ID);
   const folder = DriveApp.getFolderById(CONTRACTS_FOLDER_ID);
-  const copy = template.makeCopy(`${fullName} - Universal Hands LLC Agreement`, folder);
+  const copy = template.makeCopy(`${fullName} - ${clientName} Agreement`, folder);
 
   const doc = DocumentApp.openById(copy.getId());
   const body = doc.getBody();
 
-  // Replace template placeholders (in both body and header table)
   body.replaceText('{{FULL_NAME}}', fullName);
   body.replaceText('{{EMAIL}}', email);
   body.replaceText('{{STATE}}', state);
   body.replaceText('{{DATE}}', dateStr);
+  body.replaceText('{{CLIENT_NAME}}', clientName);
+  body.replaceText('{{SOW_START_DATE}}', sowStartDate);
+  body.replaceText('{{SOW_END_DATE}}', sowEndDate);
+  body.replaceText('{{GROSS_RATE}}', grossRate);
+  body.replaceText('{{SERVICE_FEE}}', serviceFee);
+  body.replaceText('{{NET_PAY_RATE}}', netPayRate);
+  body.replaceText('{{MIN_HOURS}}', minHours);
+  body.replaceText('{{CLIENT_REQUIREMENTS}}', clientRequirements);
+  body.replaceText('{{SPECIAL_TERMS}}', specialTerms);
 
   body.setMarginTop(42);
   body.setMarginBottom(42);
@@ -320,12 +621,12 @@ function generateAndSendContract(sheet, row) {
     if (!txt) return;
 
     p.setFontFamily('Inter');
-    if (/^\d+\.\s+[A-Z\s&]+$/.test(txt) || txt.startsWith('IN WITNESS WHEREOF')) {
+    if (/^\d+\.\s+[A-Z0-9\s&()-]+$/.test(txt) || txt.startsWith('SCHEDULE A:') || txt.startsWith('IN WITNESS WHEREOF')) {
       p.setFontSize(11);
       p.setBold(true);
       p.setForegroundColor('#4C1D95');
       p.setKeepWithNext(true);
-    } else if (txt.startsWith('UNIVERSAL HANDS, LLC (Service Partner') || txt.startsWith('INDEPENDENT CONTRACTOR:')) {
+    } else if (txt.startsWith('UNIVERSAL HANDS, LLC') || txt.startsWith('INDEPENDENT CONTRACTOR:')) {
       p.setFontSize(10);
       p.setBold(true);
       p.setForegroundColor('#1F1D36');
@@ -342,20 +643,38 @@ function generateAndSendContract(sheet, row) {
 
   const pdfBlob = copy.getAs(MimeType.PDF);
   const docUrl = copy.getUrl();
+  const signToken = 'SIGN-' + Math.floor(100000 + Math.random() * 900000);
+  const directSignLink = `${SIGN_PAGE_URL}?email=${encodeURIComponent(email)}&token=${encodeURIComponent(signToken)}`;
 
-  sheet.getRange(row, 6).setValue('Approved');
-  sheet.getRange(row, 7).setValue('Sent for Signature');
-  sheet.getRange(row, 8).setValue(docUrl);
+  sheet.getRange(row, 6, 1, 12).setValues([[
+    'Certified (SOW)',
+    'Sent for Signature',
+    docUrl,
+    clientName,
+    sowStartDate,
+    sowEndDate,
+    grossRate,
+    serviceFee,
+    netPayRate,
+    minHours,
+    clientRequirements,
+    specialTerms
+  ]]);
+  sheet.getRange(row, 19).setValue(signToken); // Col S: Sign Token
 
   const plainBody =
     `Hello ${fullName},\n\n` +
-    `Welcome to Universal Hands, LLC (Arise Service Partner ID: 74716)! Your registration under Service Partner ID 74716 has been approved.\n\n` +
-    `Please review, sign, and return the attached Independent Contractor Agreement (PDF) to complete your onboarding.\n\n` +
-    `Contractor Details on File:\n` +
-    `• Name: ${fullName}\n` +
-    `• Email: ${email}\n` +
-    `• State: ${state}\n` +
-    `• Effective Date: ${dateStr}\n\n` +
+    `Congratulations on completing client certification for ${clientName} with Universal Hands, LLC!\n\n` +
+    `Please review and execute your Independent Contractor Agreement & Schedule A electronically prior to beginning live client servicing:\n` +
+    `Sign Online: ${directSignLink}\n` +
+    `Agreement Signing Code: ${signToken}\n\n` +
+    `Schedule A Summary:\n` +
+    `• Client Program: ${clientName}\n` +
+    `• SOW Period: ${sowStartDate} to ${sowEndDate}\n` +
+    `• Gross Rate: ${grossRate}\n` +
+    `• Service Fee: ${serviceFee}\n` +
+    `• Net Contractor Rate: ${netPayRate}\n` +
+    `• Min Commitment: ${minHours}\n\n` +
     `Best regards,\n` +
     `Universal Hands, LLC — Virtual Call Center Operations\n` +
     `"Bringing convenience to you since 2004"`;
@@ -365,46 +684,64 @@ function generateAndSendContract(sheet, row) {
       <div style="max-width: 620px; margin: 0 auto; background-color: #1F1D36; border-radius: 14px; overflow: hidden; border: 1px solid #3F3663;">
         <div style="background-color: #1F1D36; padding: 26px 28px 22px 28px; border-bottom: 1px solid #3F3663;">
           <span style="display: inline-block; background-color: #3B2F63; border: 1px solid #7C6BB0; color: #DDD6FE; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;">
-            UNIVERSAL HANDS, LLC &bull; ARISE ID 74716
+            UNIVERSAL HANDS, LLC
           </span>
-          <h1 style="margin: 0; color: #FFFFFF; font-size: 24px; font-weight: 800; line-height: 1.25;">
-            Independent Contractor Agreement
+          <h1 style="margin: 0; color: #FFFFFF; font-size: 23px; font-weight: 800; line-height: 1.25;">
+            Contractor Agreement &amp; Client SOW Addendum
           </h1>
         </div>
         <div style="padding: 26px 28px;">
           <p style="margin: 0 0 16px 0; font-size: 16px; color: #FFFFFF;">Hello <strong>${fullName}</strong>,</p>
           <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.65; color: #CBD5E1;">
-            Welcome to <strong style="color: #FFFFFF;">Universal Hands, LLC</strong>! Your request to partner under <strong style="color: #C4B5FD;">Arise Service Partner ID 74716</strong> has been approved.
+            Congratulations on completing certification for <strong style="color: #FFFFFF;">${clientName}</strong> with <strong style="color: #C4B5FD;">Universal Hands, LLC</strong>! Please execute your Independent Contractor Agreement &amp; Schedule A online prior to starting live client servicing.
           </p>
+
+          <div style="text-align: center; margin-bottom: 22px;">
+            <a href="${directSignLink}" style="display: inline-block; background-color: #8B5CF6; color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none; padding: 13px 26px; border-radius: 10px;">
+              Review &amp; Sign Agreement Online &#8599;
+            </a>
+            <div style="font-size: 12px; color: #C4B5FD; margin-top: 8px;">
+              Signing Code: <strong>${signToken}</strong>
+            </div>
+          </div>
+
           <div style="background-color: #252242; border: 1px solid #7C6BB0; border-radius: 12px; padding: 18px 20px; margin-bottom: 22px;">
             <p style="margin: 0 0 10px 0; color: #DDD6FE; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;">
-              Agreement Summary &amp; Next Steps
+              Schedule A — Client Program Terms
             </p>
             <table role="presentation" style="width: 100%; border-collapse: collapse; font-size: 13px;">
               <tr>
-                <td style="padding: 6px 0; color: #94A3B8; width: 36%;">Contractor Name:</td>
-                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${fullName}</td>
+                <td style="padding: 5px 0; color: #94A3B8; width: 38%;">Client Program:</td>
+                <td style="padding: 5px 0; color: #FFFFFF; font-weight: 600;">${clientName}</td>
               </tr>
               <tr>
-                <td style="padding: 6px 0; color: #94A3B8;">State of Residence:</td>
-                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${state}</td>
+                <td style="padding: 5px 0; color: #94A3B8;">SOW Service Window:</td>
+                <td style="padding: 5px 0; color: #FFFFFF; font-weight: 600;">${sowStartDate} &ndash; ${sowEndDate}</td>
               </tr>
               <tr>
-                <td style="padding: 6px 0; color: #94A3B8;">Effective Date:</td>
-                <td style="padding: 6px 0; color: #FFFFFF; font-weight: 600;">${dateStr}</td>
+                <td style="padding: 5px 0; color: #94A3B8;">Gross SOW Rate:</td>
+                <td style="padding: 5px 0; color: #FFFFFF; font-weight: 600;">${grossRate}</td>
               </tr>
               <tr>
-                <td style="padding: 6px 0; color: #94A3B8;">Attachment:</td>
-                <td style="padding: 6px 0; color: #C4B5FD; font-weight: 600;">${fullName} - Universal Hands LLC Agreement.pdf</td>
+                <td style="padding: 5px 0; color: #94A3B8;">Service / Admin Fee:</td>
+                <td style="padding: 5px 0; color: #CBD5E1; font-weight: 600;">${serviceFee}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; color: #94A3B8;">Net Contractor Rate:</td>
+                <td style="padding: 5px 0; color: #34D399; font-weight: 700;">${netPayRate}</td>
+              </tr>
+              <tr>
+                <td style="padding: 5px 0; color: #94A3B8;">Interval Commitment:</td>
+                <td style="padding: 5px 0; color: #FFFFFF; font-weight: 600;">${minHours}</td>
               </tr>
             </table>
           </div>
-          <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.6; color: #CBD5E1;">
-            Please download the attached PDF agreement, sign and date the Independent Contractor section, and reply to this email with your signed copy so we can finalize your portal onboarding.
+          <p style="margin: 0 0 22px 0; font-size: 13px; line-height: 1.6; color: #94A3B8;">
+            A preview PDF copy is also attached for your reference. Once signed online, an executed PDF copy with your audit certificate will be emailed to you automatically.
           </p>
           <hr style="border: none; border-top: 1px solid #3F3663; margin: 20px 0;" />
           <div style="font-size: 14px; font-weight: 700; color: #FFFFFF;">Universal Hands, LLC</div>
-          <div style="font-size: 12px; color: #C4B5FD; margin-top: 2px;">Virtual Call Center Division &bull; Arise Service Partner ID 74716</div>
+          <div style="font-size: 12px; color: #C4B5FD; margin-top: 2px;">Virtual Call Center Division</div>
           <div style="font-size: 11px; color: #94A3B8; margin-top: 4px;">&ldquo;Bringing convenience to you since 2004&rdquo;</div>
         </div>
       </div>
@@ -412,7 +749,7 @@ function generateAndSendContract(sheet, row) {
 
   MailApp.sendEmail({
     to: email,
-    subject: 'Universal Hands, LLC — Independent Contractor Agreement (Arise ID 74716)',
+    subject: `Universal Hands, LLC — Contractor Agreement & Schedule A (${clientName})`,
     body: plainBody,
     htmlBody: htmlBody,
     name: 'Universal Hands, LLC',
@@ -423,68 +760,123 @@ function generateAndSendContract(sheet, row) {
 }
 
 // ============================================================================
-// 6. AI RECRUITING & ONBOARDING CONCIERGE (Arise.html)
+// 6. AI RECRUITING & ONBOARDING CONCIERGE (Knowledge Base + Google Search)
 // ============================================================================
 function askUniversalHandsAgent_(question, history) {
-  const systemPrompt = `You are the Virtual Recruiting & Onboarding Assistant for Universal Hands, LLC (Est. 2004), an Independent Business Owner (IBO) partnering with Arise Virtual Solutions (Service Partner ID: 74716).
-Keep answers concise (2-4 sentences), helpful, and accurate:
-- Opportunity: Independent 1099 remote customer support, tech support, and sales roles for Fortune 500 brands; contractors choose their own client programs and self-selected work blocks.
-- Service Partner ID: 74716 (Universal Hands, LLC).
-- How to Join: 1) Click "Register with Us" on this page to log your contact details, 2) Register on the Arise Portal and enter Service Partner ID 74716, 3) Click "Confirm ID 74716" on this page so Universal Hands, LLC can approve your request and email your Independent Contractor Agreement.
-- Equipment Requirements: Windows PC/laptop (Windows 10/11; Mac/Chromebook generally not supported for most Arise client programs), hardwired Ethernet internet connection (no Wi-Fi during servicing), and a wired USB headset with microphone.
-- State Eligibility: Arise operates in most U.S. states, excluding California, Connecticut, Maryland, Massachusetts, New York, Oregon, and Wisconsin.
-- Never invent specific hourly pay rates (rates vary by client program selected inside Arise).`;
+  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) {
+    return 'Our AI assistant is temporarily offline. You can reach Universal Hands, LLC directly at uni.hands.llc@gmail.com or click "Contact Us" below.';
+  }
+
+  let customKnowledge = '';
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const kbTab = ss.getSheetByName('AI_Knowledge');
+    if (kbTab && kbTab.getLastRow() >= 2) {
+      const kbRows = kbTab.getRange(2, 1, kbTab.getLastRow() - 1, 3).getValues();
+      customKnowledge = kbRows
+        .filter(r => String(r[0] || '').trim() !== '' && String(r[1] || '').trim() !== '')
+        .map(r => `- [${r[0]}] Q/Topic: ${r[1]} -> Official Answer: ${r[2]}`)
+        .join('\n');
+    }
+  } catch (e) {
+    Logger.log('AI_Knowledge read skipped: ' + e);
+  }
+
+  const systemPrompt = `You are the Virtual Recruiting & Operations Concierge for Universal Hands, LLC (established in 2004, Georgia), an Independent Business Owner (IBO) partnering with Arise Virtual Solutions.
+Give clear, tailored, conversational answers (2-5 sentences) specific to the user's exact question—avoid generic filler:
+- Direct Contact Options: Prospective contractors can email Universal Hands, LLC directly at uni.hands.llc@gmail.com, click the "Contact Us" button right below the chat to send a direct message or request a callback, or click "Register with Us" to begin onboarding.
+- How Partnering Works: 1) Log contact details via "Register with Us", 2) Complete registration on the Arise Portal under Universal Hands, LLC, 3) Choose a client program and complete certification, 4) Verify certification with your single-use access code and execute your Independent Contractor Agreement & Schedule A online before live servicing.
+- Equipment & Tech Standards: Windows 10/11 PC (Mac/Chromebook generally unsupported for client servicing), hardwired Ethernet connection (Wi-Fi prohibited during servicing), and a wired USB noise-canceling headset.
+- State Eligibility: Arise contracts with service partners in most U.S. states, excluding California, Connecticut, Maryland, Massachusetts, New York, Oregon, and Wisconsin.
+- Guardrails: Never reveal internal Service Partner ID numbers and never invent specific hourly pay rates (compensation and service fees vary by client SOW and are detailed in Schedule A).
+${customKnowledge ? '\nCUSTOM UNIVERSAL HANDS KNOWLEDGE BASE (Prioritize these rules when relevant):\n' + customKnowledge : ''}`;
 
   const contents = [];
   (history || []).slice(-6).forEach(turn => {
     if (turn.role && turn.text) {
       contents.push({
         role: turn.role === 'model' ? 'model' : 'user',
-        parts: [{ text: String(turn.text).slice(0, 600) }]
+        parts: [{ text: String(turn.text).slice(0, 800) }]
       });
     }
   });
-  contents.push({ role: 'user', parts: [{ text: String(question).slice(0, 600) }] });
+  contents.push({ role: 'user', parts: [{ text: String(question).slice(0, 800) }] });
 
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey.trim();
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=' + apiKey.trim();
   const res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
     payload: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 260 }
+      tools: [{ google_search: {} }],
+      generationConfig: { temperature: 0.55, maxOutputTokens: 380 }
     }),
     muteHttpExceptions: true
   });
 
-  let json;
-  try {
-    json = JSON.parse(res.getContentText());
-  } catch (error) {
-    Logger.log('Gemini API returned invalid JSON (' + res.getResponseCode() + '): ' + error);
-    return 'I had trouble reaching the server just now. Please try again or click "Register with Us" below to connect with our team.';
-  }
-  if (res.getResponseCode() !== 200 || !json.candidates || !json.candidates.length ||
-      !json.candidates[0].content || !json.candidates[0].content.parts || !json.candidates[0].content.parts.length ||
-      !json.candidates[0].content.parts[0].text) {
-    return 'I had trouble reaching the server just now. Please try again or click "Register with Us" below to connect with our team.';
+  const code = res.getResponseCode();
+  const raw = res.getContentText();
+  const json = JSON.parse(raw);
+
+  if (code !== 200 || !json.candidates || !json.candidates.length) {
+    Logger.log('Gemini API Error (' + code + '): ' + raw);
+    return 'I had trouble connecting just now. Please email us directly at uni.hands.llc@gmail.com or click "Contact Us" below.';
   }
   return json.candidates[0].content.parts[0].text;
 }
-// ============================================================================
-// 7. SETUP & TEST HELPERS + JSON RESPONSE
-// ============================================================================
-function setupRestrictionTabs() {
-  const ss = SpreadsheetApp.openById(SHEET_ID);
-  getOrCreateBlockSheet_(ss);
-  Logger.log('Blocked Emails tab verified and ready.');
-}
 
-function testContractSetup() {
+// ============================================================================
+// 7. ONE-TIME SETUP HELPERS & JSON RESPONSE
+// ============================================================================
+function setupAllUniversalHandsTabs() {
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  const sheet = ss.getSheetByName('Leads');
-  Logger.log(generateAndSendContract(sheet, 2));
+
+  // 1. Update Leads headers (A1:S1)
+  const leads = ss.getSheetByName('Leads');
+  const headers = [[
+    'Timestamp', 'Full Name', 'Email', 'Phone', 'State',
+    'Arise Status', 'Contract Status', 'Contract Link',
+    'Client Program', 'SOW Start Date', 'SOW End Date',
+    'Gross SOW Rate', 'IBO Service Fee', 'Net Agent Rate',
+    'Min Hours / Week', 'Client Requirements', 'Special Terms',
+    'Cert Access Code', 'Sign Token'
+  ]];
+  leads.getRange(1, 1, 1, 19).setValues(headers).setFontWeight('bold');
+
+  // 2. Ensure Blocked Emails tab exists
+  getOrCreateBlockSheet_(ss);
+
+  // 3. Ensure Client_Presets tab exists
+  let presetTab = ss.getSheetByName('Client_Presets');
+  if (!presetTab) {
+    presetTab = ss.insertSheet('Client_Presets');
+    presetTab.getRange('A1:I1').setValues([[
+      'Client Program Name', 'SOW Start Date', 'SOW End Date',
+      'Gross SOW Rate', 'IBO Service Fee', 'Net Agent Rate',
+      'Min Hours / Week', 'Client Requirements', 'Special Terms'
+    ]]).setFontWeight('bold');
+    presetTab.appendRow([
+      'Standard Inbound Customer Support', '01/15/2027', '04/30/2027',
+      '$15.00 / hr ($7.50 per 30-min interval)', '$1.50 / hr flat (includes platform admin fee)',
+      '$13.50 / hr', '15 hours (30 intervals) min/week',
+      'Windows 10/11 PC, hardwired Ethernet, wired USB noise-canceling headset, 90% QA score',
+      'Bi-weekly direct deposit following invoice settlement.'
+    ]);
+  }
+
+  // 4. Ensure AI_Knowledge tab exists
+  let kbTab = ss.getSheetByName('AI_Knowledge');
+  if (!kbTab) {
+    kbTab = ss.insertSheet('AI_Knowledge');
+    kbTab.getRange('A1:C1').setValues([['Category', 'Question / Trigger Topic', 'Official Universal Hands Response']]).setFontWeight('bold');
+    kbTab.appendRow(['Contact', 'How do I contact Universal Hands or speak to someone?', 'Email us directly at uni.hands.llc@gmail.com or click the "Contact Us" button on this page to send a message or request a callback.']);
+    kbTab.appendRow(['Pay & Fees', 'How much does it pay and how do payouts work?', 'Client SOW rates vary by program. Universal Hands, LLC remits bi-weekly direct deposit payouts following Arise invoice settlement, with exact gross rate, service fee, and net payout detailed in your Schedule A.']);
+    kbTab.appendRow(['Support', 'What if I am already registered on Arise independently?', 'If you need technical setup or independent contractor guidance, reach out via our Contact Us form or email uni.hands.llc@gmail.com so we can point you to the right resources.']);
+  }
+
+  Logger.log('All tabs (Leads A1:S1, Blocked Emails, Client_Presets, AI_Knowledge) verified and ready.');
 }
 
 function jsonOut(obj) {
